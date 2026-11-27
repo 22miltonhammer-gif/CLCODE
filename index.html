@@ -176,7 +176,22 @@ function carSprite(col, w = 14, h = 24, o = {}) {
     r(3, ws + 3, w - 4, roof, lt); r(4, ws + 4, w - 6, roof - 2, col); // roof
     r(3, ws + 3 + roof, w - 4, 2, '#1d2b4a');               // rear window
     r(2, h - 1, 3, 1, '#ff3030'); r(w - 3, h - 1, 3, 1, '#ff3030'); // tail lights
-    if (o.stripe) { r(Math.floor(w / 2), 1, 2, h - 2, o.stripe); }
+    if (o.stripe) { r(Math.floor(w / 2) - 1, 1, 2, h - 2, o.stripe); r(Math.floor(w / 2) + 2, 1, 1, h - 2, o.stripe); }
+    if (o.spoiler) { r(0, h - 4, w + 2, 2, '#111'); r(1, h - 4, w, 1, shade(col, -0.2)); }
+  });
+}
+
+function busSprite(col, trim) {
+  return makeSprite(20, 54, r => {
+    for (const y of [6, 40, 46]) { r(0, y, 2, 5, '#111'); r(18, y, 2, 5, '#111'); }
+    r(1, 0, 18, 54, shade(col, -0.4)); r(2, 1, 16, 52, col);
+    r(2, 0, 16, 1, '#d8dde6'); r(2, 0, 3, 1, '#fff6a8'); r(15, 0, 3, 1, '#fff6a8');
+    r(3, 2, 14, 4, '#1d2b4a'); r(4, 2, 6, 1, '#7fa6d9');                 // windshield
+    r(3, 7, 14, 45, '#f1f1f1'); r(3, 7, 1, 45, trim); r(16, 7, 1, 45, trim); // white roof with trim
+    r(6, 12, 8, 7, '#b8bec8'); r(7, 13, 6, 5, '#d8dde6');               // AC unit
+    r(6, 30, 8, 6, '#b8bec8'); r(7, 31, 6, 4, '#d8dde6');
+    r(8, 42, 4, 4, '#555');                                              // roof hatch
+    r(2, 53, 3, 1, '#ff3030'); r(15, 53, 3, 1, '#ff3030');
   });
 }
 
@@ -294,20 +309,70 @@ function addScenery(y) {
    ================================================================ */
 function difficulty() { return 1 + G.time / 45; }
 
+const laneOf = x => clamp(Math.round((x - ROAD_L - LANE_W / 2) / LANE_W), 0, LANES - 1);
+const SPORT_COLORS = ['#ff1744', '#ffea00', '#76ff03', '#00e5ff', '#ff6d00'];
+
+function makeVehicle(type, x, y, speed) {
+  const v = { type, x, tx: x, y, lane: laneOf(x), speed, base: speed, wreck: false, rot: 0, sigT: 0, sigDir: 0 };
+  if (type === 'bus') {
+    Object.assign(v, { w: 18, h: 54, spr: busSprite(pick(['#ffc300', '#2a9df4', '#e63946', '#06d6a0']), '#333'), lat: 18 });
+  } else if (type === 'sports') {
+    const col = pick(SPORT_COLORS);
+    Object.assign(v, { w: 14, h: 22, spr: carSprite(col, 14, 22, { ws: 7, roof: 6, stripe: col === '#ffea00' ? '#111' : '#fff', spoiler: true }), lat: 70 });
+  } else {
+    Object.assign(v, { w: 14, h: 24, spr: carSprite(pick(CAR_COLORS)), lat: 30 });
+    if (type === 'signal') v.sigWait = rand(0.2, 1.5);
+  }
+  return v;
+}
+
+// is there room for car c in lane `lane`? (other cars, optionally the truck)
+function laneFree(c, lane, avoidPlayer) {
+  const x = laneX(lane);
+  for (const o of G.cars) {
+    if (o === c || o.wreck) continue;
+    if ((Math.abs(o.x - x) < 22 || Math.abs(o.tx - x) < 22) && Math.abs(o.y - c.y) < (o.h + c.h) / 2 + 30) return false;
+  }
+  if (avoidPlayer) {
+    const p = G.p;
+    if (Math.abs(p.x - x) < 26 && c.y + c.h / 2 > p.y - 50 && c.y - c.h / 2 < p.y + 80) return false;
+  }
+  return true;
+}
+
 function spawnCar() {
-  const d = difficulty();
+  const d = difficulty(), p = G.p;
+  const r = Math.random();
+
+  // sports cars roar up from behind and overtake
+  if (G.time > 8 && r < Math.min(0.22, 0.08 + d * 0.03)) {
+    const lanes = [0, 1, 2, 3].filter(l => Math.abs(laneX(l) - p.x) > 30 &&
+      !G.cars.some(c => Math.abs(c.x - laneX(l)) < 24 && c.y > H - 60));
+    if (!lanes.length) return;
+    const v = makeVehicle('sports', laneX(pick(lanes)), H + 70, p.speed + rand(70, 120));
+    v.base = Math.max(v.speed, G.maxSpeed * 1.15);
+    G.cars.push(v);
+    SFX.tone(180, 0.6, 'sawtooth', 0.03, 260);
+    return;
+  }
+
   const lane = randi(0, LANES - 1);
   const x = laneX(lane);
   // never spawn on top of an existing car near the top of the screen
-  if (G.cars.some(c => Math.abs(c.x - x) < 24 && c.y < 80)) return;
+  if (G.cars.some(c => Math.abs(c.x - x) < 24 && c.y < 90)) return;
   // fairness: always leave at least one lane open in the incoming band
   const blocked = new Set([lane]);
-  for (const c of G.cars) if (c.y < 120 && c.y > -200) blocked.add(Math.round((c.x - ROAD_L - LANE_W / 2) / LANE_W));
+  for (const c of G.cars) if (c.y < 140 && c.y > -220 && c.type !== 'sports') { blocked.add(laneOf(c.x)); blocked.add(laneOf(c.tx)); }
   if (blocked.size >= LANES) return;
 
-  const speed = rand(60, 120) * (1 + (d - 1) * 0.25);
-  const spr = carSprite(pick(CAR_COLORS));
-  G.cars.push({ type: 'car', x, tx: x, y: -30, w: 14, h: 24, spr, speed, base: speed, wreck: false, rot: 0 });
+  let type = 'car';
+  const r2 = Math.random();
+  if (r2 < 0.14) type = 'bus';
+  else if (r2 < 0.14 + Math.min(0.45, 0.18 + d * 0.06)) type = 'signal';
+  const speed = (type === 'bus' ? rand(45, 75) : rand(60, 120)) * (1 + (d - 1) * 0.25);
+  const v = makeVehicle(type, x, -40, speed);
+  v.y = -v.h / 2 - 8;
+  G.cars.push(v);
 }
 
 function updateCars(dt) {
@@ -323,14 +388,39 @@ function updateCars(dt) {
       for (const o of G.cars) {
         if (o === c || o.wreck || o.y >= c.y || Math.abs(o.x - c.x) > 18) continue;
         const gap = c.y - o.y - (c.h + o.h) / 2;
-        if (gap < 40) lim = Math.min(lim, o.speed - (gap < 12 ? 20 : 0));
+        const look = 30 + Math.max(0, c.speed - o.speed) * 0.7;      // look further ahead when closing fast
+        if (gap < look) lim = Math.min(lim, o.speed - (gap < 12 ? 20 : 0));
+        if (gap < 4) c.speed = Math.min(c.speed, o.speed - 5);       // never drive through someone
       }
       if (c.y > p.y && Math.abs(p.x - c.x) < 22) {
         const gap = c.y - c.h / 2 - (p.y + 60);
         if (gap < 40) lim = Math.min(lim, p.speed - (gap < 12 ? 25 : 0));
       }
-      c.speed += clamp(lim - c.speed, -220 * dt, 50 * dt);
-      c.x += clamp(c.tx - c.x, -32 * dt, 32 * dt);
+      c.speed += clamp(lim - c.speed, -220 * dt, (c.type === 'sports' ? 140 : 50) * dt);
+
+      // signalling cars: blink for a while, then move over
+      if (c.type === 'signal' && !c.changed && c.sigT <= 0 && c.y > 20 && c.y < p.y - 60) {
+        c.sigWait -= dt;
+        if (c.sigWait <= 0) {
+          const opts = [-1, 1].filter(dir => c.lane + dir >= 0 && c.lane + dir < LANES && laneFree(c, c.lane + dir, false));
+          if (opts.length) { c.sigDir = pick(opts); c.sigT = Math.max(0.7, 1.4 - difficulty() * 0.1); }
+          else c.sigWait = 0.4;
+        }
+      }
+      if (c.sigT > 0) {
+        c.sigT -= dt;
+        if (c.sigT <= 0) {
+          if (laneFree(c, c.lane + c.sigDir, false)) { c.lane += c.sigDir; c.tx = laneX(c.lane); c.changed = true; }
+          else c.sigDir = 0;
+        }
+      }
+      // sports cars weave around anything slower in their way
+      if (c.type === 'sports' && lim < c.base - 30 && Math.abs(c.x - c.tx) < 1) {
+        const opts = [-1, 1].filter(dir => c.lane + dir >= 0 && c.lane + dir < LANES && laneFree(c, c.lane + dir, true));
+        if (opts.length) { c.lane += pick(opts); c.tx = laneX(c.lane); }
+      }
+      if (c.sigDir && Math.abs(c.x - c.tx) < 0.5 && c.sigT <= 0) c.sigDir = 0;
+      c.x += clamp(c.tx - c.x, -c.lat * dt, c.lat * dt);
     }
     c.y += (p.speed - c.speed) * dt;
     // near-miss tracking: smallest side gap while alongside the truck
@@ -664,6 +754,28 @@ function drawSprite(spr, x, y, ang, ox, oy) {
   ctx.restore();
 }
 
+function drawCar(c) {
+  drawSprite(c.spr, c.x, c.y, c.rot, c.spr.width / 2, c.h / 2);
+  if (c.sigDir && !c.wreck && Math.floor(G.time * 6) % 2) {         // turn signals
+    const bx = Math.round(c.x + (c.sigDir > 0 ? c.w / 2 - 1 : -c.w / 2 - 1)), ty = Math.round(c.y - c.h / 2);
+    ctx.fillStyle = '#ffa500';
+    ctx.fillRect(bx, ty, 2, 3); ctx.fillRect(bx, ty + c.h - 3, 2, 3);
+    ctx.fillStyle = 'rgba(255,165,0,.35)';
+    ctx.fillRect(bx - 2 + c.sigDir * 2, ty - 2, 4, 6); ctx.fillRect(bx - 2 + c.sigDir * 2, ty + c.h - 4, 4, 6);
+  }
+}
+
+function drawWarnings() {                       // arrows for fast cars approaching from behind
+  for (const c of G.cars) {
+    if (c.wreck || c.y - c.h / 2 < H || c.speed <= G.p.speed) continue;
+    if (Math.floor(G.time * 8) % 2) continue;
+    const x = Math.round(c.x);
+    ctx.fillStyle = '#ff3030';
+    for (let i = 0; i < 5; i++) ctx.fillRect(x - i, H - 10 + i, i * 2 + 1, 1);
+    ctx.fillRect(x - 1, H - 5, 3, 4);
+  }
+}
+
 function drawPlayer() {
   const p = G.p;
   if (G.inv > 0 && G.lives > 0 && Math.floor(G.inv * 12) % 2) return;   // invincibility blink
@@ -749,10 +861,11 @@ function render() {
   drawRoad();
   for (const s of G.scenery) ctx.drawImage(s.spr, Math.round(s.x), Math.round(s.y));
   drawPickups();
-  for (const c of G.cars) drawSprite(c.spr, c.x, c.y, c.rot, c.spr.width / 2, c.h / 2);
+  for (const c of G.cars) drawCar(c);
   drawPlayer();
   drawFx();
   ctx.restore();
+  drawWarnings();
   if (G.flash > 0) { ctx.fillStyle = `rgba(255,60,60,${G.flash * 1.6})`; ctx.fillRect(0, 0, W, H); }
   drawHUD();
 }
