@@ -21,6 +21,15 @@
   .btn{font:inherit;font-weight:bold;font-size:1.1em;color:#1b1b2f;background:#ffd23f;border:0;
     padding:.5em 1.2em;box-shadow:0 4px 0 #c2410c,0 6px 0 #000;cursor:pointer;margin-top:.4em}
   .btn:active{transform:translateY(3px);box-shadow:0 1px 0 #c2410c,0 3px 0 #000}
+  .btn.small{font-size:.8em;padding:.35em .9em}
+  .btn:disabled{background:#555;color:#999;box-shadow:0 4px 0 #333,0 6px 0 #000;cursor:default}
+  .link{cursor:pointer;text-decoration:underline;color:#fff}
+  .newbest{margin:0;color:#4ade80;font-weight:bold;font-size:1.1em}
+  #garage{display:flex;align-items:center;gap:1em}
+  #previewBox{background:#3a3a46;border:3px solid #000;box-shadow:inset 0 0 0 2px #555;padding:.4em 1.2em}
+  #truckPreview{display:block;width:3.3em;height:10.8em;image-rendering:pixelated}
+  .arrow{font:inherit;font-size:1.4em;background:none;border:0;color:#ffd23f;cursor:pointer;padding:.2em}
+  .arrow:active{transform:scale(.9)}
   .blink{animation:blink 1s steps(2) infinite}
   @keyframes blink{50%{opacity:0}}
   /* touch controls */
@@ -45,12 +54,17 @@
 
   <div id="menu" class="screen show">
     <h1>HIGHWAY<br>HAULER</h1>
-    <p class="dim">Dodge the traffic. Keep on truckin'.</p>
+    <p class="dim">BEST <span id="bestMenu" style="color:#ffd23f">0</span> &nbsp; COINS <span id="walletMenu" style="color:#facc15">0</span></p>
+    <div id="garage">
+      <button class="arrow" id="prevTruck">&#9664;</button>
+      <div id="previewBox"><canvas id="truckPreview" width="22" height="72"></canvas></div>
+      <button class="arrow" id="nextTruck">&#9654;</button>
+    </div>
+    <p class="big" id="truckName"></p>
+    <p class="dim" id="truckDesc"></p>
+    <button class="btn small" id="buyBtn"></button>
     <button class="btn" id="startBtn">START</button>
-    <p class="dim">&larr; &rarr; / A D : steer<br>&uarr; / W : gas &nbsp; &darr; / S : brake</p>
-    <p class="dim">P / Esc : pause &nbsp; M : mute</p>
-    <button class="btn muteBtn" style="font-size:.8em">SOUND: ON</button>
-    <p class="dim blink">press ENTER</p>
+    <p class="dim">&larr;&rarr;/AD steer &nbsp; &uarr;W gas &nbsp; &darr;S brake<br>P pause &nbsp; M mute &nbsp; <span class="muteBtn link">SOUND: ON</span></p>
   </div>
 
   <div id="pause" class="screen">
@@ -63,8 +77,10 @@
   <div id="over" class="screen">
     <h2 id="overReason">GAME OVER</h2>
     <p class="big" id="overScore">0</p>
+    <p class="newbest blink" id="newBest">NEW BEST!</p>
     <p class="dim" id="overStats"></p>
     <button class="btn" id="retryBtn">DRIVE AGAIN</button>
+    <button class="btn small" id="garageBtn">GARAGE</button>
   </div>
 </div>
 
@@ -92,7 +108,7 @@ function fit() {
   const wrap = document.getElementById('wrap');
   wrap.style.width = Math.floor(W * s) + 'px';
   wrap.style.height = Math.floor(H * s) + 'px';
-  wrap.style.fontSize = Math.max(10, 6 * s) + 'px';
+  wrap.style.fontSize = Math.max(10, 7 * s) + 'px';
 }
 addEventListener('resize', fit); fit();
 
@@ -241,6 +257,47 @@ function trailerSprite(col, stripe) {
   });
 }
 
+function tankerSprite(col, band) {
+  return makeSprite(22, 48, r => {
+    const dk = shade(col, -0.4), lt = shade(col, 0.45);
+    r(0, 34, 2, 5, '#111'); r(20, 34, 2, 5, '#111'); r(0, 40, 2, 5, '#111'); r(20, 40, 2, 5, '#111');
+    r(3, 0, 16, 48, dk); r(2, 2, 18, 44, dk);
+    r(4, 1, 14, 46, col); r(3, 3, 16, 42, col);
+    r(6, 2, 3, 44, lt); r(7, 3, 1, 42, '#fff');                // cylindrical highlight
+    for (const y of [9, 23, 37]) r(3, y, 16, 2, band);         // tank bands
+    r(9, 15, 4, 4, '#555'); r(10, 16, 2, 2, '#999');           // hatch
+    r(3, 47, 3, 1, '#ff3030'); r(16, 47, 3, 1, '#ff3030');
+  });
+}
+
+// Garage: each rig handles differently
+const TRUCKS = [
+  { name: 'RED ROOSTER', price: 0, cab: '#d62828', trailer: ['box', '#f1f1f1', '#d62828'],
+    accel: 70, grip: 3.2, fuelUse: 1, desc: 'Trusty all-rounder.' },
+  { name: 'BLUE BARON', price: 30, cab: '#2563eb', trailer: ['box', '#ffd23f', '#2563eb'],
+    accel: 75, grip: 4.2, fuelUse: 1, desc: 'Sharper steering, better grip.' },
+  { name: 'GREEN GULPER', price: 75, cab: '#16a34a', trailer: ['tank', '#c0c6d0', '#16a34a'],
+    accel: 65, grip: 3.2, fuelUse: 0.65, desc: 'Tanker. Sips fuel.' },
+  { name: 'GOLD RUSH', price: 150, cab: '#1f2937', trailer: ['box', '#facc15', '#1f2937'],
+    accel: 95, grip: 3.6, fuelUse: 1.05, magnet: true, desc: 'Quick off the line.<br>Coin magnet.' },
+  { name: 'PURPLE PHANTOM', price: 300, cab: '#7e22ce', trailer: ['tank', '#a855f7', '#f0abfc'],
+    accel: 85, grip: 4.0, fuelUse: 0.85, magnet: true, shieldStart: 6, desc: 'Starts shielded. Coin magnet.<br>Low fuel use.' },
+];
+const truckTrailer = t => t.trailer[0] === 'tank' ? tankerSprite(t.trailer[1], t.trailer[2]) : trailerSprite(t.trailer[1], t.trailer[2]);
+
+/* persistent save data */
+const SAVE = {
+  best: +localStorage.getItem('hh_best') || 0,
+  coins: +localStorage.getItem('hh_coins') || 0,
+  owned: JSON.parse(localStorage.getItem('hh_owned') || '[0]'),
+  sel: +localStorage.getItem('hh_sel') || 0,
+  write() {
+    localStorage.setItem('hh_best', this.best); localStorage.setItem('hh_coins', this.coins);
+    localStorage.setItem('hh_owned', JSON.stringify(this.owned)); localStorage.setItem('hh_sel', this.sel);
+  }
+};
+if (!SAVE.owned.includes(SAVE.sel)) SAVE.sel = 0;
+
 const CAR_COLORS = ['#e63946', '#2a9df4', '#f4a261', '#8ac926', '#b5179e', '#f1f1f1', '#6c757d', '#ffbe0b', '#06d6a0'];
 
 /* scenery */
@@ -299,11 +356,13 @@ let state = 'menu';
 let G = null;
 
 function newGame() {
+  const T = TRUCKS[SAVE.sel];
   G = {
+    truck: T,
     time: 0, dist: 0, scroll: 0, score: 0,
     maxSpeed: 220,
     p: { x: laneX(1), y: 290, vx: 0, speed: 150, ang: 0, tAng: 0, tVel: 0,
-         cab: cabSprite('#d62828'), trailer: trailerSprite('#f1f1f1', '#d62828') },
+         cab: cabSprite(T.cab), trailer: truckTrailer(T) },
     cars: [], scenery: [], sceneT: 0, spawnT: 1,
     lives: 3, inv: 0, shake: 0, flash: 0, parts: [], popups: [], overT: 0, endReason: '',
     pts: 0, bonus: 0, combo: 0, comboT: 0, nearMisses: 0,
@@ -312,6 +371,7 @@ function newGame() {
     rain: 0, raining: false, rainNext: rand(18, 32), rainDur: 0, thunder: 0,
     drops: Array.from({ length: 110 }, () => ({ x: rand(0, W + 60), y: rand(-H, H), len: randi(4, 8), spd: rand(380, 520) })),
   };
+  if (T.shieldStart) G.shield = T.shieldStart;
   for (let y = -20; y < H; y += 24) addScenery(y);
 }
 
@@ -468,7 +528,7 @@ function updateCars(dt) {
 function updatePlayer(dt) {
   const p = G.p;
   const cruise = G.maxSpeed * 0.75;
-  if (held('up')) p.speed += 70 * dt;                 // heavy: slow to accelerate
+  if (held('up')) p.speed += G.truck.accel * dt;      // heavy: slow to accelerate
   else if (held('down')) p.speed -= 160 * dt;         // air brakes bite harder
   else p.speed += clamp(cruise - p.speed, -30 * dt, 22 * dt);
   if (G.nitro > 0) p.speed = Math.min(G.maxSpeed * 1.4, p.speed + 220 * dt);
@@ -477,7 +537,7 @@ function updatePlayer(dt) {
 
   const steer = (held('right') ? 1 : 0) - (held('left') ? 1 : 0);
   const latMax = 60 + p.speed * 0.3;
-  const grip = 3.2 - 2.2 * G.rain;                     // lower = heavier / slidier (rain!)
+  const grip = G.truck.grip * (1 - 0.68 * G.rain);     // lower = heavier / slidier (rain!)
   p.vx += (steer * latMax - p.vx) * Math.min(1, grip * dt);
   p.x += p.vx * dt;
   const minX = ROAD_L + 10, maxX = ROAD_R - 10;
@@ -608,7 +668,13 @@ function spawnPickup() {
 
 function updatePickups(dt) {
   const p = G.p;
-  for (const k of G.pickups) { k.y += p.speed * dt; k.t += dt; }
+  for (const k of G.pickups) {
+    k.y += p.speed * dt; k.t += dt;
+    if (G.truck.magnet && k.kind === 'coin') {
+      const dx = p.x - k.x, dy = p.y + 10 - k.y, d = Math.hypot(dx, dy);
+      if (d < 60) { k.x += dx / d * 160 * dt; k.y += dy / d * 160 * dt; }
+    }
+  }
   const boxes = playerBoxes();
   G.pickups = G.pickups.filter(k => {
     if (k.y > H + 20) return false;
@@ -839,7 +905,7 @@ function update(dt) {
   }
 
   // fuel burns faster at speed
-  G.fuel -= (0.9 + p.speed / 220) * dt;
+  G.fuel -= (0.9 + p.speed / 220) * G.truck.fuelUse * dt;
   if (G.fuel < 25) {
     G.fuelWarnT -= dt;
     if (G.fuelWarnT <= 0) { G.fuelWarnT = 1; SFX.tone(1200, 0.08, 'square', 0.04); }
@@ -1020,7 +1086,7 @@ function render() {
   drawRain();
   drawWarnings();
   if (G.flash > 0) { ctx.fillStyle = `rgba(255,60,60,${G.flash * 1.6})`; ctx.fillRect(0, 0, W, H); }
-  drawHUD();
+  if (state !== 'menu') drawHUD();
 }
 
 /* ================================================================
@@ -1034,6 +1100,7 @@ function show(id) {
 
 function startGame() {
   SFX.init();
+  if (state === 'menu' && SAVE.owned.includes(view) && SAVE.sel !== view) { SAVE.sel = view; SAVE.write(); }
   newGame();
   state = 'play';
   show(null);
@@ -1045,7 +1112,14 @@ function gameOver() {
   SFX.engineStop(); SFX.rainStop();
   $('overReason').textContent = G.endReason || 'GAME OVER';
   $('overScore').textContent = 'SCORE ' + G.score;
-  $('overStats').innerHTML = `Distance: ${(G.dist / 1000 * 0.6).toFixed(2)} km<br>Near misses: ${G.nearMisses}<br>Coins: ${G.coins}`;
+  const isBest = G.score > SAVE.best;
+  if (isBest) SAVE.best = G.score;
+  SAVE.coins += G.coins;
+  SAVE.write();
+  $('newBest').style.display = isBest ? '' : 'none';
+  $('overStats').innerHTML = `Distance: ${(G.dist / 1000 * 0.6).toFixed(2)} km<br>Near misses: ${G.nearMisses}<br>` +
+    `Coins collected: ${G.coins}<br>Best: ${SAVE.best} &nbsp; Wallet: ${SAVE.coins}`;
+  if (isBest) [523, 659, 784, 1047].forEach((f, i) => SFX.tone(f, 0.15, 'square', 0.06, 0, i * 0.1));
   show('over');
 }
 function togglePause() {
@@ -1055,7 +1129,50 @@ function togglePause() {
 function updateMuteLabels() {
   document.querySelectorAll('.muteBtn').forEach(b => b.textContent = SFX.muted ? 'SOUND: OFF' : 'SOUND: ON');
 }
+/* garage */
+let view = SAVE.sel;
+function drawPreview() {
+  const T = TRUCKS[view], pc = $('truckPreview'), g = pc.getContext('2d');
+  g.clearRect(0, 0, pc.width, pc.height);
+  g.drawImage(truckTrailer(T), 0, 22);
+  g.drawImage(cabSprite(T.cab), 1, 0);
+}
+function refreshMenu() {
+  const T = TRUCKS[view], owned = SAVE.owned.includes(view);
+  $('bestMenu').textContent = SAVE.best;
+  $('walletMenu').textContent = SAVE.coins;
+  $('truckName').textContent = T.name;
+  $('truckDesc').innerHTML = T.desc;
+  const b = $('buyBtn');
+  if (owned) { b.textContent = SAVE.sel === view ? '\u2713 SELECTED' : 'SELECT'; b.disabled = SAVE.sel === view; }
+  else { b.textContent = 'BUY \u2022 ' + T.price + ' COINS'; b.disabled = SAVE.coins < T.price; }
+  $('previewBox').style.opacity = owned ? 1 : 0.55;
+  drawPreview();
+}
+function browse(dir) { view = (view + dir + TRUCKS.length) % TRUCKS.length; SFX.init(); SFX.tone(600, 0.04, 'square', 0.04); refreshMenu(); }
+function buyOrSelect() {
+  const T = TRUCKS[view];
+  SFX.init();
+  if (!SAVE.owned.includes(view)) {
+    if (SAVE.coins < T.price) return;
+    SAVE.coins -= T.price; SAVE.owned.push(view);
+    [659, 880, 1175].forEach((f, i) => SFX.tone(f, 0.1, 'square', 0.06, 0, i * 0.08));
+  }
+  SAVE.sel = view; SAVE.write(); refreshMenu();
+}
+$('prevTruck').onclick = () => browse(-1);
+$('nextTruck').onclick = () => browse(1);
+$('buyBtn').onclick = buyOrSelect;
+function toMenu() { state = 'menu'; SFX.engineStop(); SFX.rainStop(); view = SAVE.sel; newGame(); refreshMenu(); show('menu'); }
+$('garageBtn').onclick = toMenu;
+refreshMenu();
+
 function onKey(code) {
+  if (state === 'menu') {
+    if (code === 'ArrowLeft' || code === 'KeyA') browse(-1);
+    if (code === 'ArrowRight' || code === 'KeyD') browse(1);
+    if (code === 'KeyB') buyOrSelect();
+  }
   if (code === 'Enter' || code === 'Space') {
     if (state === 'menu' || state === 'over') startGame();
     else if (state === 'pause') togglePause();
@@ -1066,7 +1183,7 @@ function onKey(code) {
 $('startBtn').onclick = startGame;
 $('retryBtn').onclick = startGame;
 $('resumeBtn').onclick = togglePause;
-$('quitBtn').onclick = () => { state = 'menu'; SFX.engineStop(); SFX.rainStop(); show('menu'); };
+$('quitBtn').onclick = toMenu;
 document.querySelectorAll('.muteBtn').forEach(b => b.onclick = () => { SFX.init(); SFX.toggleMute(); updateMuteLabels(); });
 updateMuteLabels();
 // tap the pause icon in the HUD
@@ -1085,6 +1202,13 @@ function frame(t) {
   const dt = Math.min(0.05, (t - last) / 1000);
   last = t;
   if (state === 'play') update(dt);
+  else if (state === 'menu' && G) {            // idle attract mode: the road keeps rolling
+    G.scroll += 90 * dt;
+    for (const s of G.scenery) s.y += 90 * dt;
+    G.scenery = G.scenery.filter(s => s.y < H + 20);
+    G.sceneT -= 90 * dt;
+    if (G.sceneT <= 0) { G.sceneT = rand(14, 34); addScenery(-20); }
+  }
   if (G) render();
   requestAnimationFrame(frame);
 }
