@@ -61,8 +61,9 @@
   </div>
 
   <div id="over" class="screen">
-    <h2>GAME OVER</h2>
+    <h2 id="overReason">GAME OVER</h2>
     <p class="big" id="overScore">0</p>
+    <p class="dim" id="overStats"></p>
     <button class="btn" id="retryBtn">DRIVE AGAIN</button>
   </div>
 </div>
@@ -274,7 +275,9 @@ function newGame() {
     p: { x: laneX(1), y: 290, vx: 0, speed: 150, ang: 0, tAng: 0, tVel: 0,
          cab: cabSprite('#d62828'), trailer: trailerSprite('#f1f1f1', '#d62828') },
     cars: [], scenery: [], sceneT: 0, spawnT: 1,
-    lives: 3, inv: 0, shake: 0, flash: 0, parts: [], popups: [], overT: 0,
+    lives: 3, inv: 0, shake: 0, flash: 0, parts: [], popups: [], overT: 0, endReason: '',
+    pts: 0, bonus: 0, combo: 0, comboT: 0, nearMisses: 0,
+    fuel: 100, fuelWarnT: 0, pickups: [], pickT: 2.5, coins: 0, shield: 0, nitro: 0,
   };
   for (let y = -20; y < H; y += 24) addScenery(y);
 }
@@ -330,6 +333,16 @@ function updateCars(dt) {
       c.x += clamp(c.tx - c.x, -32 * dt, 32 * dt);
     }
     c.y += (p.speed - c.speed) * dt;
+    // near-miss tracking: smallest side gap while alongside the truck
+    if (!c.wreck && G.lives > 0) {
+      const along = c.y + c.h / 2 > p.y - 14 && c.y - c.h / 2 < p.y + 56;
+      if (along) { c.along = true; c.minGap = Math.min(c.minGap ?? 99, Math.abs(c.x - p.x) - c.w / 2 - 10); }
+      else if (c.along) {
+        c.along = false;
+        if (c.minGap >= 0 && c.minGap < 9 && !G.shield) nearMiss(c);
+        c.minGap = 99;
+      }
+    }
   }
   G.cars = G.cars.filter(c => c.y < H + 90 && c.y > -260);
 
@@ -350,7 +363,9 @@ function updatePlayer(dt) {
   if (held('up')) p.speed += 70 * dt;                 // heavy: slow to accelerate
   else if (held('down')) p.speed -= 160 * dt;         // air brakes bite harder
   else p.speed += clamp(cruise - p.speed, -30 * dt, 22 * dt);
-  p.speed = clamp(p.speed, 60, G.maxSpeed);
+  if (G.nitro > 0) p.speed = Math.min(G.maxSpeed * 1.4, p.speed + 220 * dt);
+  else if (p.speed > G.maxSpeed) p.speed = Math.max(G.maxSpeed, p.speed - 120 * dt); // bleed off nitro speed
+  p.speed = Math.max(60, p.speed);
 
   const steer = (held('right') ? 1 : 0) - (held('left') ? 1 : 0);
   const latMax = 60 + p.speed * 0.3;
@@ -398,12 +413,20 @@ function knockAway(c, power = 1) {
   c.wreck = true;
   c.spin = rand(5, 10) * (Math.random() < 0.5 ? -1 : 1) * power;
   c.vx = (c.x < G.p.x ? -1 : 1) * rand(50, 90) * power;
+  if (c.y < G.p.y) c.speed = G.p.speed + 40 * power;   // shoved forward, clear of the truck
   burst(c.x, c.y, 14, ['#ffd23f', '#ff8c42', '#fff', '#888']);
 }
 
 function crash(c) {
   const p = G.p;
+  if (G.shield > 0) {                         // shield: bulldoze through traffic
+    knockAway(c, 1.6);
+    G.shake = 0.2; SFX.noise(0.25, 0.25, 1500); SFX.tone(700, 0.15, 'square', 0.05, 400);
+    G.bonus += 25; popup(c.x, c.y, 'SMASH +25', '#7dd3fc');
+    return;
+  }
   knockAway(c);
+  G.combo = 0;
   G.lives--;
   G.inv = 2.2;
   G.shake = 0.45;
@@ -413,7 +436,117 @@ function crash(c) {
   p.tVel += rand(-3, 3);
   SFX.crash();
   burst(p.x, p.y - 8, 18, ['#ffd23f', '#ff5a5f', '#fff', '#555']);
-  if (G.lives <= 0) { G.overT = 1.2; SFX.engineStop(); burst(p.x, p.y + 20, 30, ['#ff8c42', '#ffd23f', '#333']); }
+  if (G.lives <= 0) { G.overT = 1.2; G.endReason = 'WRECKED!'; SFX.engineStop(); burst(p.x, p.y + 20, 30, ['#ff8c42', '#ffd23f', '#333']); }
+}
+
+function nearMiss(c) {
+  G.combo = G.comboT > 0 ? G.combo + 1 : 1;
+  G.comboT = 3;
+  G.nearMisses++;
+  const pts = 50 * G.combo;
+  G.bonus += pts;
+  popup(c.x, c.y, (G.combo > 1 ? 'x' + G.combo + ' ' : '') + 'CLOSE! +' + pts, '#ffd23f');
+  SFX.tone(880 + G.combo * 110, 0.08, 'square', 0.05); SFX.tone(1320 + G.combo * 110, 0.1, 'square', 0.04, 0, 0.07);
+}
+
+/* ================================================================
+   PICKUPS
+   ================================================================ */
+const PICK_SPR = {
+  fuel: makeSprite(12, 12, r => {
+    r(2, 0, 4, 2, '#888'); r(7, 0, 3, 2, '#333');
+    r(1, 2, 10, 10, '#7a0d0d'); r(2, 2, 8, 9, '#e01e37'); r(3, 3, 2, 7, '#ff6b7f');
+    r(5, 5, 4, 4, '#ffd23f'); r(6, 6, 2, 2, '#e01e37');
+  }),
+  repair: makeSprite(12, 12, r => {
+    r(3, 0, 6, 1, '#555'); r(3, 1, 1, 3, '#555'); r(8, 1, 1, 3, '#555');
+    r(0, 3, 12, 9, '#7a3b00'); r(1, 3, 10, 8, '#f77f00'); r(1, 3, 10, 1, '#ffb347');
+    r(5, 5, 2, 5, '#fff'); r(3, 7, 6, 1, '#fff'); r(1, 10, 10, 1, '#b35c00');
+  }),
+  shield: makeSprite(12, 12, r => {
+    r(1, 0, 10, 1, '#0b4f8a'); r(0, 1, 12, 6, '#0b4f8a'); r(1, 7, 10, 2, '#0b4f8a'); r(3, 9, 6, 2, '#0b4f8a'); r(5, 11, 2, 1, '#0b4f8a');
+    r(1, 1, 10, 6, '#38bdf8'); r(2, 7, 8, 2, '#38bdf8'); r(4, 9, 4, 1, '#38bdf8'); r(2, 2, 3, 4, '#bae6fd'); r(6, 3, 1, 5, '#fff'); r(4, 5, 5, 1, '#fff');
+  }),
+  nitro: makeSprite(12, 12, r => {
+    r(4, 0, 4, 2, '#ccc'); r(2, 2, 8, 8, '#3b0764'); r(3, 2, 6, 8, '#a855f7'); r(4, 3, 1, 6, '#e9d5ff');
+    r(5, 4, 1, 4, '#fff'); r(6, 5, 1, 1, '#fff'); r(7, 4, 1, 4, '#fff');
+    r(3, 10, 6, 1, '#ff8c42'); r(4, 11, 4, 1, '#ffd23f');
+  }),
+  coin: makeSprite(10, 10, r => {
+    r(3, 0, 4, 10, '#b7791f'); r(0, 3, 10, 4, '#b7791f'); r(1, 1, 8, 8, '#b7791f');
+    r(3, 1, 4, 8, '#facc15'); r(1, 3, 8, 4, '#facc15'); r(2, 2, 6, 6, '#facc15');
+    r(3, 2, 2, 2, '#fff7c2'); r(4, 3, 2, 4, '#b7791f'); r(5, 4, 1, 2, '#facc15');
+  }),
+};
+const PICK_GLOW = { fuel: '255,80,80', repair: '255,170,60', shield: '80,200,255', nitro: '200,120,255', coin: '255,220,80' };
+
+function spawnPickup() {
+  const lowFuel = G.fuel < 45;
+  let kind;
+  const r = Math.random();
+  if (lowFuel && r < 0.55) kind = 'fuel';
+  else if (r < 0.40) kind = 'coin';
+  else if (r < 0.62) kind = 'fuel';
+  else if (r < 0.74) kind = G.lives < 3 ? 'repair' : 'coin';
+  else if (r < 0.87) kind = 'shield';
+  else kind = 'nitro';
+  const lane = randi(0, LANES - 1), x = laneX(lane);
+  if (G.cars.some(c => Math.abs(c.x - x) < 20 && c.y < 40 && c.y > -120)) return;
+  if (kind === 'coin') {                                   // coins come in a trail
+    const n = randi(3, 6);
+    for (let i = 0; i < n; i++) G.pickups.push({ kind, x, y: -16 - i * 22, t: i * 0.3 });
+  } else G.pickups.push({ kind, x, y: -16, t: 0 });
+}
+
+function updatePickups(dt) {
+  const p = G.p;
+  for (const k of G.pickups) { k.y += p.speed * dt; k.t += dt; }
+  const boxes = playerBoxes();
+  G.pickups = G.pickups.filter(k => {
+    if (k.y > H + 20) return false;
+    const kb = { x: k.x - 7, y: k.y - 7, w: 14, h: 14 };
+    if (G.lives > 0 && boxes.some(b => overlap(b, kb))) { collect(k); return false; }
+    return true;
+  });
+  G.pickT -= dt;
+  if (G.pickT <= 0) { G.pickT = rand(2.2, 4.2); spawnPickup(); }
+}
+
+function collect(k) {
+  const p = G.p;
+  switch (k.kind) {
+    case 'fuel':
+      G.fuel = Math.min(100, G.fuel + 40); popup(k.x, k.y, 'FUEL +40', '#ff8b94');
+      SFX.tone(300, 0.08, 'triangle', 0.1, 300); SFX.tone(600, 0.12, 'triangle', 0.1, 300, 0.08); break;
+    case 'repair':
+      if (G.lives < 3) { G.lives++; popup(k.x, k.y, 'REPAIRED!', '#ffb347'); }
+      else { G.bonus += 100; popup(k.x, k.y, '+100', '#ffb347'); }
+      [523, 659, 784].forEach((f, i) => SFX.tone(f, 0.12, 'square', 0.06, 0, i * 0.08)); break;
+    case 'shield':
+      G.shield = 8; popup(k.x, k.y, 'SHIELD!', '#7dd3fc');
+      SFX.tone(400, 0.3, 'sine', 0.12, 800); break;
+    case 'nitro':
+      G.nitro = 4; popup(k.x, k.y, 'NITRO!', '#d8b4fe');
+      SFX.noise(0.5, 0.2, 3000); SFX.tone(200, 0.5, 'sawtooth', 0.06, 600); break;
+    case 'coin':
+      G.coins++; popup(k.x, k.y, '+1', '#facc15');
+      SFX.tone(988, 0.05, 'square', 0.05); SFX.tone(1319, 0.12, 'square', 0.05, 0, 0.05); break;
+  }
+  burst(k.x, k.y, 8, ['#fff', '#' + 'ffd23f']);
+}
+
+function drawPickups() {
+  for (const k of G.pickups) {
+    const bob = Math.round(Math.sin(k.t * 5) * 1.5);
+    const glow = 0.25 + Math.sin(k.t * 6) * 0.12;
+    ctx.fillStyle = `rgba(${PICK_GLOW[k.kind]},${glow})`;
+    ctx.beginPath(); ctx.arc(Math.round(k.x), Math.round(k.y), 10, 0, Math.PI * 2); ctx.fill();
+    const spr = PICK_SPR[k.kind];
+    if (k.kind === 'coin') {                               // spinning coin
+      const w = Math.max(2, Math.round(Math.abs(Math.cos(k.t * 4)) * spr.width));
+      ctx.drawImage(spr, Math.round(k.x - w / 2), Math.round(k.y - 5 + bob), w, spr.height);
+    } else ctx.drawImage(spr, Math.round(k.x - 6), Math.round(k.y - 6 + bob));
+  }
 }
 
 /* ================================================================
@@ -445,6 +578,8 @@ function update(dt) {
     G.overT -= dt;
     G.p.speed = Math.max(0, G.p.speed - 200 * dt);
     G.scroll += G.p.speed * dt;
+    for (const s of G.scenery) s.y += G.p.speed * dt;
+    for (const k of G.pickups) k.y += G.p.speed * dt;
     updateCars(dt);
     if (G.overT <= 0) gameOver();
     return;
@@ -456,7 +591,29 @@ function update(dt) {
   const p = G.p;
   G.scroll += p.speed * dt;
   G.dist += p.speed * dt;
-  G.score = Math.floor(G.dist / 10);
+  G.pts += p.speed * dt * (G.nitro > 0 ? 2 : 1);
+  G.score = Math.floor(G.pts / 10) + G.bonus;
+
+  G.comboT = Math.max(0, G.comboT - dt);
+  if (G.comboT <= 0) G.combo = 0;
+  G.shield = Math.max(0, G.shield - dt);
+  G.nitro = Math.max(0, G.nitro - dt);
+  if (G.nitro > 0) {                           // exhaust flames
+    const ex = p.x - Math.sin(p.tAng) * 52, ey = p.y + 10 + Math.cos(p.tAng) * 52;
+    for (let i = 0; i < 2; i++) G.parts.push({ x: ex + rand(-5, 5), y: ey, vx: rand(-10, 10), vy: rand(40, 90),
+      life: rand(0.15, 0.35), col: pick(['#ffd23f', '#ff8c42', '#a855f7']), sz: 2 });
+  }
+
+  // fuel burns faster at speed
+  G.fuel -= (0.9 + p.speed / 220) * dt;
+  if (G.fuel < 25) {
+    G.fuelWarnT -= dt;
+    if (G.fuelWarnT <= 0) { G.fuelWarnT = 1; SFX.tone(1200, 0.08, 'square', 0.04); }
+  }
+  if (G.fuel <= 0) {
+    G.fuel = 0; G.overT = 2; G.endReason = 'OUT OF FUEL!'; SFX.engineStop();
+    SFX.tone(300, 0.8, 'sawtooth', 0.08, -250);
+  }
 
   for (const s of G.scenery) s.y += p.speed * dt;
   G.scenery = G.scenery.filter(s => s.y < H + 20);
@@ -464,6 +621,7 @@ function update(dt) {
   if (G.sceneT <= 0) { G.sceneT = rand(14, 34); addScenery(-20); }
 
   updateCars(dt);
+  updatePickups(dt);
   checkCollisions();
   SFX.engineSet(p.speed);
 }
@@ -512,6 +670,15 @@ function drawPlayer() {
   const hx = p.x - Math.sin(p.ang) * 10, hy = p.y + Math.cos(p.ang) * 10;
   drawSprite(p.trailer, hx, hy, p.tAng, 11, 3);
   drawSprite(p.cab, p.x, p.y, p.ang, 10, 12);
+  if (G.shield > 0 && (G.shield > 2 || Math.floor(G.shield * 8) % 2)) {
+    const pulse = 1 + Math.sin(G.time * 10) * 0.04;
+    ctx.save();
+    ctx.translate(Math.round(p.x), Math.round(p.y + 22));
+    ctx.scale(pulse, pulse);
+    ctx.fillStyle = 'rgba(56,189,248,.18)'; ctx.strokeStyle = 'rgba(186,230,253,.9)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.ellipse(0, 0, 17, 40, p.tAng * 0.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
 }
 
 function drawHUD() {
@@ -528,6 +695,28 @@ function drawHUD() {
   ctx.fillStyle = '#fff'; ctx.fillRect(W - 15, 4, 3, 9); ctx.fillRect(W - 9, 4, 3, 9);
   // lives
   for (let i = 0; i < 3; i++) ctx.drawImage(i < G.lives ? HEART : HEART_EMPTY, 4 + i * 11, 19);
+  // coins
+  ctx.drawImage(PICK_SPR.coin, 4, 30);
+  ctx.fillStyle = '#facc15'; ctx.fillText('' + G.coins, 16, 30);
+  // fuel gauge
+  const fx = W - 66, fy = 19, low = G.fuel < 25;
+  ctx.drawImage(PICK_SPR.fuel, fx - 14, fy - 2);
+  ctx.fillStyle = '#000'; ctx.fillRect(fx, fy, 62, 8);
+  ctx.fillStyle = '#555'; ctx.fillRect(fx + 1, fy + 1, 60, 6);
+  ctx.fillStyle = low ? (Math.floor(G.time * 4) % 2 ? '#ff3030' : '#7a0d0d') : G.fuel < 50 ? '#ffb000' : '#4ade80';
+  ctx.fillRect(fx + 1, fy + 1, Math.round(60 * G.fuel / 100), 6);
+  ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(fx + 1, fy + 1, Math.round(60 * G.fuel / 100), 2);
+  if (low) { ctx.fillStyle = '#ff5a5f'; ctx.textAlign = 'right'; ctx.fillText('LOW FUEL', W - 4, 30); ctx.textAlign = 'left'; }
+  // active power-up timers
+  let ty = 44;
+  for (const [kind, t, max, col] of [['shield', G.shield, 8, '#38bdf8'], ['nitro', G.nitro, 4, '#a855f7']]) {
+    if (t <= 0) continue;
+    ctx.drawImage(PICK_SPR[kind], 4, ty);
+    ctx.fillStyle = '#000'; ctx.fillRect(18, ty + 3, 32, 6);
+    ctx.fillStyle = col; ctx.fillRect(19, ty + 4, Math.round(30 * t / max), 4);
+    ty += 14;
+  }
+  if (G.combo > 1) { ctx.fillStyle = '#ffd23f'; ctx.textAlign = 'center'; ctx.fillText('COMBO x' + G.combo, W / 2, 19); ctx.textAlign = 'left'; }
 }
 
 const HEART = makeSprite(9, 8, r => {
@@ -559,6 +748,7 @@ function render() {
   }
   drawRoad();
   for (const s of G.scenery) ctx.drawImage(s.spr, Math.round(s.x), Math.round(s.y));
+  drawPickups();
   for (const c of G.cars) drawSprite(c.spr, c.x, c.y, c.rot, c.spr.width / 2, c.h / 2);
   drawPlayer();
   drawFx();
@@ -587,7 +777,9 @@ function startGame() {
 function gameOver() {
   state = 'over';
   SFX.engineStop();
+  $('overReason').textContent = G.endReason || 'GAME OVER';
   $('overScore').textContent = 'SCORE ' + G.score;
+  $('overStats').innerHTML = `Distance: ${(G.dist / 1000 * 0.6).toFixed(2)} km<br>Near misses: ${G.nearMisses}<br>Coins: ${G.coins}`;
   show('over');
 }
 function togglePause() {
