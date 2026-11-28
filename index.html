@@ -89,6 +89,12 @@
 /* ================================================================
    CONSTANTS & HELPERS
    ================================================================ */
+// saved data; falls back to memory if the browser blocks storage
+const store = {
+  mem: {},
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return this.mem[k] ?? null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) { this.mem[k] = String(v); } }
+};
 const W = 240, H = 400;                 // internal pixel resolution
 const LANES = 4, LANE_W = 36;
 const ROAD_L = (W - LANES * LANE_W) / 2; // 48
@@ -123,7 +129,7 @@ function shade(hex, amt) {
    SOUND (tiny WebAudio synth, no files)
    ================================================================ */
 const SFX = {
-  ac: null, muted: localStorage.getItem('hh_muted') === '1', engine: null,
+  ac: null, muted: store.get('hh_muted') === '1', engine: null,
   init() {
     if (this.ac) { if (this.ac.state === 'suspended') this.ac.resume(); return; }
     try { this.ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { }
@@ -177,7 +183,7 @@ const SFX = {
   },
   rainStop() { if (this.rain) { this.rain.src.stop(); this.rain = null; } },
   thunder() { this.noise(2.2, 0.5, 160); },
-  toggleMute() { this.muted = !this.muted; localStorage.setItem('hh_muted', this.muted ? '1' : '0'); }
+  toggleMute() { this.muted = !this.muted; store.set('hh_muted', this.muted ? '1' : '0'); }
 };
 
 /* ================================================================
@@ -287,13 +293,13 @@ const truckTrailer = t => t.trailer[0] === 'tank' ? tankerSprite(t.trailer[1], t
 
 /* persistent save data */
 const SAVE = {
-  best: +localStorage.getItem('hh_best') || 0,
-  coins: +localStorage.getItem('hh_coins') || 0,
-  owned: JSON.parse(localStorage.getItem('hh_owned') || '[0]'),
-  sel: +localStorage.getItem('hh_sel') || 0,
+  best: +store.get('hh_best') || 0,
+  coins: +store.get('hh_coins') || 0,
+  owned: JSON.parse(store.get('hh_owned') || '[0]'),
+  sel: +store.get('hh_sel') || 0,
   write() {
-    localStorage.setItem('hh_best', this.best); localStorage.setItem('hh_coins', this.coins);
-    localStorage.setItem('hh_owned', JSON.stringify(this.owned)); localStorage.setItem('hh_sel', this.sel);
+    store.set('hh_best', this.best); store.set('hh_coins', this.coins);
+    store.set('hh_owned', JSON.stringify(this.owned)); store.set('hh_sel', this.sel);
   }
 };
 if (!SAVE.owned.includes(SAVE.sel)) SAVE.sel = 0;
