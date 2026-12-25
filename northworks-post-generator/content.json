@@ -1,0 +1,1114 @@
+{
+  "website": "northworks.netlify.app",
+  "products": {
+    "kickoff-clear": {
+      "name": "Kickoff Clear",
+      "tagline": "Client onboarding and project intake kit",
+      "price": "DKK 99.99",
+      "url": "https://northworks.netlify.app/kits/kickoff-clear.html",
+      "includes": [
+        "One-page kickoff brief",
+        "Client-input checklist",
+        "Decision and contact card",
+        "30-minute kickoff agenda",
+        "Ready-to-adapt client messages"
+      ]
+    },
+    "waiting-on": {
+      "name": "Waiting On",
+      "tagline": "Project dependency tracker",
+      "price": "DKK 60.99",
+      "url": "https://northworks.netlify.app/kits/waiting-on.html",
+      "includes": [
+        "Compact project header",
+        "One-row-per-item dependency strip",
+        "Wider project-note block",
+        "Clear status definitions",
+        "Follow-up message"
+      ]
+    },
+    "review-loop": {
+      "name": "Review Loop",
+      "tagline": "Feedback and approval workflow kit",
+      "price": "DKK 79.99",
+      "url": "https://northworks.netlify.app/kits/review-loop.html",
+      "includes": [
+        "Review-round register",
+        "Feedback triage",
+        "Decision record",
+        "Approval record",
+        "Four client message templates"
+      ]
+    },
+    "scope-signal": {
+      "name": "Scope Signal",
+      "tagline": "Scope-change and request-control kit",
+      "price": "DKK 119.99",
+      "url": "https://northworks.netlify.app/kits/scope-signal.html",
+      "includes": [
+        "Original-scope snapshot",
+        "Change-request capture",
+        "Practical impact check",
+        "Decision row and change log",
+        "Three client message templates"
+      ]
+    },
+    "handover-ready": {
+      "name": "Handover Ready",
+      "tagline": "Delivery and project-closeout kit",
+      "price": "DKK 90.99",
+      "url": "https://northworks.netlify.app/kits/handover-ready.html",
+      "includes": [
+        "Final-delivery manifest",
+        "Completion checklist",
+        "Access and transfer prompts",
+        "Closeout record",
+        "Three client message templates"
+      ]
+    },
+    "complete-bundle": {
+      "name": "The Complete Bundle",
+      "tagline": "All five kits, kickoff to handover",
+      "price": "DKK 359.99",
+      "compare_at": "DKK 451.95",
+      "url": "https://northworks.netlify.app/bundle.html",
+      "includes": [
+        "Kickoff Clear",
+        "Waiting On",
+        "Review Loop",
+        "Scope Signal",
+        "Handover Ready"
+      ]
+    }
+  },
+  "posts": [
+    {
+      "number": 1,
+      "kit": "kickoff-clear",
+      "promotes": "kickoff-clear",
+      "hook": "5 things to get from a client before you start",
+      "tips": [
+        {
+          "title": "The outcome",
+          "text": "Ask: “When this is done, what should be different?” The answer steers every choice after it."
+        },
+        {
+          "title": "The exact outputs",
+          "text": "List each deliverable with format and quantity. “Some social posts” is not a deliverable."
+        },
+        {
+          "title": "One decision-maker",
+          "text": "Get a name, not “the team”. Know who can say yes, and to what."
+        },
+        {
+          "title": "The inputs you need",
+          "text": "Logins, logos, copy, photos. Give each one an owner and a date you both agreed."
+        },
+        {
+          "title": "The first checkpoint",
+          "text": "Agree what you’ll show first, and when. Early surprises are cheap ones."
+        }
+      ],
+      "cta": {
+        "title": "Start with one clear brief",
+        "text": "Kickoff Clear puts all five on copy-ready pages for the docs you already use."
+      },
+      "caption": "Before you open the design file, get these 5 things in writing. It takes one short call and saves a lot of guessing later.\n\nWhich one do clients forget most often?",
+      "hashtags": [
+        "#freelancetips",
+        "#clientonboarding",
+        "#freelancer"
+      ]
+    },
+    {
+      "number": 2,
+      "kit": "waiting-on",
+      "promotes": "waiting-on",
+      "hook": "Project stalled? “Waiting for client” is too vague",
+      "tips": [
+        {
+          "title": "Name the exact thing",
+          "text": "Not “content”. Write “About page text, 200 words”. Now it can actually be sent."
+        },
+        {
+          "title": "Name the person",
+          "text": "“The client” can’t reply to an email. Maria from marketing can."
+        },
+        {
+          "title": "Note the date, if there is one",
+          "text": "No agreed date? Write “not agreed” and make agreeing one your next step."
+        },
+        {
+          "title": "Decide what happens next",
+          "text": "Every open item needs an action from you, even if it’s “ask again Thursday”."
+        }
+      ],
+      "cta": {
+        "title": "Know exactly what’s missing",
+        "text": "Waiting On gives you one clear row per open item, inside your own project doc."
+      },
+      "caption": "“Waiting for client” tells you nothing. What’s missing, who has it, and what happens next? That tells you everything.\n\nHow many things are you waiting on right now?",
+      "hashtags": [
+        "#freelancelife",
+        "#clientwork",
+        "#freelancetips"
+      ]
+    },
+    {
+      "number": 3,
+      "kit": "review-loop",
+      "promotes": "complete-bundle",
+      "hook": "How to stop round 7 of feedback",
+      "tips": [
+        {
+          "title": "Number every round",
+          "text": "“This is round 2 of 3” changes how carefully people read."
+        },
+        {
+          "title": "Ask for one combined reply",
+          "text": "Five people, five emails, five opinions. Ask one person to collect them first."
+        },
+        {
+          "title": "Ask a precise question",
+          "text": "“Does this layout work for your customers?” beats “Any thoughts?”"
+        },
+        {
+          "title": "Get a clear yes",
+          "text": "“Approved, version 3” is a yes. A thumbs up on something else is not."
+        }
+      ],
+      "cta": {
+        "title": "Fix the loop and the rest",
+        "text": "Review rounds are one of five messy stages. The Complete Bundle covers them all."
+      },
+      "caption": "final_v2_FINAL_really-final.pdf 🙃 If that’s in your folder, this one’s for you.\n\nThe Complete Bundle: 5 kits from kickoff to handover for DKK 359.99 instead of DKK 451.95.",
+      "hashtags": [
+        "#freelancelife",
+        "#clientfeedback",
+        "#freelancer"
+      ]
+    },
+    {
+      "number": 4,
+      "kit": "scope-signal",
+      "promotes": "scope-signal",
+      "hook": "“Just one small change.” Here’s what to reply",
+      "tips": [
+        {
+          "title": "Thank them and pause",
+          "text": "“Good idea, let me check how it fits.” You haven’t said yes, and you haven’t said no."
+        },
+        {
+          "title": "Compare it with the agreement",
+          "text": "Open the scope. Is it in there, not in there, or unclear? Unclear is a fair answer."
+        },
+        {
+          "title": "Show the impact",
+          "text": "“It adds about a day and moves delivery to Tuesday.” Facts, not frustration."
+        },
+        {
+          "title": "Offer options",
+          "text": "Add it, swap it for something, or save it for later. Let them choose."
+        }
+      ],
+      "cta": {
+        "title": "A calm answer, every time",
+        "text": "Scope Signal includes three client messages you can adapt, from first reply to final decision."
+      },
+      "caption": "It’s 6pm. Your phone buzzes. “Just one small change…”\n\nHere’s a reply that keeps the client happy and your evening free.",
+      "hashtags": [
+        "#scopecreep",
+        "#freelancetips",
+        "#freelancer"
+      ]
+    },
+    {
+      "number": 5,
+      "kit": "handover-ready",
+      "promotes": "handover-ready",
+      "hook": "The checklist for closing a project cleanly",
+      "tips": [
+        {
+          "title": "Compare with the promise",
+          "text": "Open the original agreement. Tick off each output, one by one."
+        },
+        {
+          "title": "Test every link",
+          "text": "Open them in a private window. If you can’t get in, neither can they."
+        },
+        {
+          "title": "Label the final version",
+          "text": "One file is final. Move the rest to an archive folder."
+        },
+        {
+          "title": "List what’s still open",
+          "text": "Three honest loose ends are better than one surprise."
+        },
+        {
+          "title": "Ask for confirmation",
+          "text": "“Can you open everything?” Sent and received are two different things."
+        }
+      ],
+      "cta": {
+        "title": "Finish as well as you started",
+        "text": "Handover Ready gives you the delivery manifest, checklist and closeout record."
+      },
+      "caption": "The last impression counts too. Use this checklist before you write “all done!”\n\nSave it for your next delivery 📌",
+      "hashtags": [
+        "#freelancetips",
+        "#projecthandover",
+        "#freelancer"
+      ]
+    },
+    {
+      "number": 6,
+      "kit": "kickoff-clear",
+      "promotes": "complete-bundle",
+      "hook": "“Can you just get started?” Not yet.",
+      "tips": [
+        {
+          "title": "Say yes to a short call first",
+          "text": "Try: “Happy to. Let’s take 30 minutes so I start on the right thing.”"
+        },
+        {
+          "title": "Write down what you don’t know",
+          "text": "An honest “not agreed yet” beats a guess that looks like a fact."
+        },
+        {
+          "title": "Name what’s not included",
+          "text": "Two lines on exclusions now is easier than a tense email in week three."
+        },
+        {
+          "title": "Send a recap the same day",
+          "text": "Goal, outputs, approver, next step. Ask them to correct anything you got wrong."
+        }
+      ],
+      "cta": {
+        "title": "A good start is only stage one",
+        "text": "The Complete Bundle covers the kickoff and the four stages that follow it."
+      },
+      "caption": "Starting fast feels helpful. Starting clear is helpful. Here’s how to slow a client down by 30 minutes without killing the mood.\n\nThe Complete Bundle covers kickoff, waiting, reviews, scope and handover: 5 kits for DKK 359.99.",
+      "hashtags": [
+        "#freelancelife",
+        "#clientwork",
+        "#freelancetips"
+      ]
+    },
+    {
+      "number": 7,
+      "kit": "waiting-on",
+      "promotes": "waiting-on",
+      "hook": "How to chase a client without sounding annoyed",
+      "tips": [
+        {
+          "title": "Ask for one thing",
+          "text": "A list of six requests gets postponed. One small request gets answered."
+        },
+        {
+          "title": "Say what it unlocks",
+          "text": "“Once I have the logo file, I can finish the homepage.” A reason, not a nudge."
+        },
+        {
+          "title": "Offer an easy way out",
+          "text": "“If Friday doesn’t work, which day does?” It makes an honest reply simple."
+        },
+        {
+          "title": "Drop “just checking in”",
+          "text": "Lead with the item you need. They should get it from the subject line alone."
+        }
+      ],
+      "cta": {
+        "title": "The follow-up, already drafted",
+        "text": "Waiting On includes a follow-up message you can adapt in a minute."
+      },
+      "caption": "Following up isn’t rude. It’s part of the job. Here’s how to do it and stay friendly.\n\nWhat’s your go-to follow-up line?",
+      "hashtags": [
+        "#freelancetips",
+        "#clientcommunication",
+        "#freelancer"
+      ]
+    },
+    {
+      "number": 8,
+      "kit": "review-loop",
+      "promotes": "review-loop",
+      "hook": "“Make it pop.” How to decode vague feedback",
+      "tips": [
+        {
+          "title": "Ask what feels wrong",
+          "text": "“Which part feels flat to you?” gets you from a mood to a location."
+        },
+        {
+          "title": "Tie it to the goal",
+          "text": "“Should people notice the price first, or the photo?” Now you’re solving a problem."
+        },
+        {
+          "title": "Show two directions",
+          "text": "Two quick options tell you more than another paragraph of adjectives."
+        },
+        {
+          "title": "Repeat it back",
+          "text": "“So: larger headline, same colours. Correct?” Then start the changes."
+        }
+      ],
+      "cta": {
+        "title": "Turn comments into decisions",
+        "text": "Review Loop helps you sort every comment and see which ones need a decision."
+      },
+      "caption": "“Can you make it pop?” is not a bad comment. It’s an unfinished one. Here’s how to finish it together.\n\nWhat’s the vaguest feedback you’ve ever had?",
+      "hashtags": [
+        "#designfeedback",
+        "#freelancedesigner",
+        "#freelancetips"
+      ]
+    },
+    {
+      "number": 9,
+      "kit": "scope-signal",
+      "promotes": "complete-bundle",
+      "hook": "Scope creep doesn’t look like a big request",
+      "tips": [
+        {
+          "title": "It looks like “while you’re at it”",
+          "text": "Write down each extra, even the tiny ones. Ten tiny ones is a week."
+        },
+        {
+          "title": "It looks like a friendly favour",
+          "text": "Do favours if you want to, but name them: “This one’s on me.”"
+        },
+        {
+          "title": "It looks like a new person’s idea",
+          "text": "Someone joins late with fresh wishes. Take them to the decision-maker first."
+        },
+        {
+          "title": "It looks like “we assumed”",
+          "text": "Point back to the written outputs, then talk about what’s possible now."
+        }
+      ],
+      "cta": {
+        "title": "Protect the whole project",
+        "text": "Scope control works best with a clear kickoff and clean reviews. The bundle has all of it."
+      },
+      "caption": "Scope creep is rarely one big ask. It’s twelve small ones wearing a smile.\n\nThe Complete Bundle: Kickoff Clear, Waiting On, Review Loop, Scope Signal and Handover Ready for DKK 359.99.",
+      "hashtags": [
+        "#scopecreep",
+        "#freelancelife",
+        "#freelancer"
+      ]
+    },
+    {
+      "number": 10,
+      "kit": "handover-ready",
+      "promotes": "handover-ready",
+      "hook": "“Where’s the logo file?” asked 8 months later",
+      "tips": [
+        {
+          "title": "Give them one page",
+          "text": "Every file, what it’s for, and a link. They’ll find it without you."
+        },
+        {
+          "title": "Use names humans understand",
+          "text": "“logo-dark-print.pdf” beats “export_07_new”."
+        },
+        {
+          "title": "Say which file to use when",
+          "text": "Web, print, social. One short line for each saves many emails."
+        },
+        {
+          "title": "Say how long links will work",
+          "text": "If your folder closes in 60 days, tell them today."
+        }
+      ],
+      "cta": {
+        "title": "One page they can keep",
+        "text": "Handover Ready includes a manifest with format, link, version and recipient per file."
+      },
+      "caption": "A good handover is a gift to your client, and to future you.\n\nWhat’s the latest a client has ever asked you for an old file?",
+      "hashtags": [
+        "#freelancedesigner",
+        "#freelancelife",
+        "#clientwork"
+      ]
+    },
+    {
+      "number": 11,
+      "kit": "kickoff-clear",
+      "promotes": "kickoff-clear",
+      "hook": "Your 30-minute kickoff call, minute by minute",
+      "tips": [
+        {
+          "title": "0–5: the goal",
+          "text": "“What made you start this project now?” You’ll hear the real reason behind the brief."
+        },
+        {
+          "title": "5–12: the outputs",
+          "text": "Read your list of deliverables aloud. Fix anything that makes them hesitate."
+        },
+        {
+          "title": "12–18: the people",
+          "text": "Who gives feedback, who decides, and which channel do you use for both?"
+        },
+        {
+          "title": "18–25: the inputs",
+          "text": "What do you need from them, who sends it, and what’s blocked until it lands?"
+        },
+        {
+          "title": "25–30: the next step",
+          "text": "Agree on the first checkpoint and say when your recap will arrive."
+        }
+      ],
+      "cta": {
+        "title": "Skip the blank page",
+        "text": "Kickoff Clear includes a 30-minute agenda with prompts and what to record for each."
+      },
+      "caption": "No agenda, no kickoff. Steal this 30-minute plan for your next client call and save the post for later.",
+      "hashtags": [
+        "#freelancer",
+        "#clientmeeting",
+        "#freelancetips"
+      ]
+    },
+    {
+      "number": 12,
+      "kit": "waiting-on",
+      "promotes": "complete-bundle",
+      "hook": "Your deadline depends on 3 people who aren’t you",
+      "tips": [
+        {
+          "title": "List every dependency",
+          "text": "Files, answers, logins, approvals. If it isn’t written down, it’s in your head at 11pm."
+        },
+        {
+          "title": "Show what each one blocks",
+          "text": "“No product photos” means nothing. “No photos, no shop page” gets attention."
+        },
+        {
+          "title": "Raise the date early",
+          "text": "Say “this moves the launch” when it happens, not the day before you deliver."
+        }
+      ],
+      "cta": {
+        "title": "Every stage has its own chaos",
+        "text": "Five kits, one calm system for the whole client project."
+      },
+      "caption": "You can be fast, organised and brilliant, and still be stuck because someone hasn’t sent a login.\n\nThe Complete Bundle covers that stage and the four around it: 5 kits, DKK 359.99, one-off purchase.",
+      "hashtags": [
+        "#freelancer",
+        "#projectmanagement",
+        "#freelancelife"
+      ]
+    },
+    {
+      "number": 13,
+      "kit": "review-loop",
+      "promotes": "review-loop",
+      "hook": "Not all feedback is the same. Sort it first.",
+      "tips": [
+        {
+          "title": "Correction",
+          "text": "Something is wrong: a typo, an old price, a broken link. Fix it."
+        },
+        {
+          "title": "Preference",
+          "text": "“I’d like it bluer.” Discuss it against the goal, then let the approver decide."
+        },
+        {
+          "title": "New request",
+          "text": "“Could we also add a video?” That’s a scope conversation, not a revision."
+        },
+        {
+          "title": "Question",
+          "text": "“Why is this here?” It needs an answer, not a redesign."
+        }
+      ],
+      "cta": {
+        "title": "Triage in minutes",
+        "text": "Review Loop gives you a simple triage page with an owner for every item."
+      },
+      "caption": "Before you change a single pixel, put every comment in one of these four boxes. You’ll do less work and answer better.\n\nSave it for your next feedback round 📌",
+      "hashtags": [
+        "#clientfeedback",
+        "#freelancetips",
+        "#freelancer"
+      ]
+    },
+    {
+      "number": 14,
+      "kit": "scope-signal",
+      "promotes": "scope-signal",
+      "hook": "4 options that work better than a flat “no”",
+      "tips": [
+        {
+          "title": "Keep",
+          "text": "Leave the plan as it is. Sometimes seeing the impact is enough to drop the idea."
+        },
+        {
+          "title": "Replace",
+          "text": "“We can do that instead of the third page.” Same time, different output."
+        },
+        {
+          "title": "Add",
+          "text": "“I can add it for X, delivered on Y.” Clear price, clear date, clear choice."
+        },
+        {
+          "title": "Defer",
+          "text": "“Great for phase two. I’ll put it on the list.” The idea is safe and so is your deadline."
+        }
+      ],
+      "cta": {
+        "title": "Options, impact, decision",
+        "text": "Scope Signal walks you through all three before the plan changes."
+      },
+      "caption": "Saying no is hard. Offering choices is easier, and clients like it better too.\n\nWhich one do you use most: keep, replace, add or defer?",
+      "hashtags": [
+        "#freelancetips",
+        "#clientcommunication",
+        "#scopecreep"
+      ]
+    },
+    {
+      "number": 15,
+      "kit": "handover-ready",
+      "promotes": "complete-bundle",
+      "hook": "Great work. Messy ending. Don’t let that be you.",
+      "tips": [
+        {
+          "title": "Plan the ending at the start",
+          "text": "Agree at kickoff what “finished” means, and who confirms it."
+        },
+        {
+          "title": "Deliver in one go",
+          "text": "One message, one folder, one list. Not nine emails across four days."
+        },
+        {
+          "title": "Mark the moment",
+          "text": "“This completes the project.” Say it clearly, so nobody wonders."
+        },
+        {
+          "title": "Leave the door open",
+          "text": "Suggest one useful next step. It’s the easiest pitch you’ll make."
+        }
+      ],
+      "cta": {
+        "title": "Start clean, finish clean",
+        "text": "The Complete Bundle takes you from the first brief to the final handover."
+      },
+      "caption": "People remember how a project ended. Make it the easy part.\n\nThe Complete Bundle covers the full journey: 5 kits, DKK 359.99, instant download.",
+      "hashtags": [
+        "#freelancer",
+        "#clientexperience",
+        "#freelancetips"
+      ]
+    },
+    {
+      "number": 16,
+      "kit": "kickoff-clear",
+      "promotes": "kickoff-clear",
+      "hook": "Your client’s brief is one sentence. Now what?",
+      "tips": [
+        {
+          "title": "Don’t fill the gaps yourself",
+          "text": "Every assumption you make quietly is a revision waiting to happen."
+        },
+        {
+          "title": "Ask for one example they like",
+          "text": "Then ask what they like about it. The second answer is the useful one."
+        },
+        {
+          "title": "Write the brief for them",
+          "text": "Send half a page and ask: “What did I get wrong?” Correcting is easier than writing."
+        },
+        {
+          "title": "Mark what’s still open",
+          "text": "Keep a short list of unknowns, so neither of you mistakes them for decisions."
+        }
+      ],
+      "cta": {
+        "title": "Turn one sentence into a brief",
+        "text": "Kickoff Clear gives you a one-page brief with prompts, so you know what to ask."
+      },
+      "caption": "“We need a website. Something modern.” 😅 Sound familiar? Here’s how to turn a one-line brief into something you can work from.\n\nWhat’s the shortest brief you’ve ever received?",
+      "hashtags": [
+        "#freelancelife",
+        "#creativebrief",
+        "#freelancer"
+      ]
+    },
+    {
+      "number": 17,
+      "kit": "waiting-on",
+      "promotes": "waiting-on",
+      "hook": "A 10-minute Friday habit for calmer Mondays",
+      "tips": [
+        {
+          "title": "Open every active project",
+          "text": "Ask one question per project: what am I waiting for?"
+        },
+        {
+          "title": "Close what has arrived",
+          "text": "Received isn’t the same as done. Check the file opens and is the right one."
+        },
+        {
+          "title": "Send one message per client",
+          "text": "Combine their open items, put the most urgent first, and add a date."
+        },
+        {
+          "title": "Pick Monday’s first task",
+          "text": "Choose something that isn’t blocked, so you start the week moving."
+        }
+      ],
+      "cta": {
+        "title": "Make the habit easy",
+        "text": "Waiting On keeps open items, owners and next actions in one compact section."
+      },
+      "caption": "Ten minutes on Friday beats an hour of “where were we?” on Monday.\n\nTry it today and tell us how many open items you found 👇",
+      "hashtags": [
+        "#freelancetips",
+        "#productivity",
+        "#freelancer"
+      ]
+    },
+    {
+      "number": 18,
+      "kit": "review-loop",
+      "promotes": "complete-bundle",
+      "hook": "Silence is not approval",
+      "tips": [
+        {
+          "title": "Ask for the exact words",
+          "text": "“Please reply ‘approved’ and I’ll prepare the final files.” Simple to do, hard to misread."
+        },
+        {
+          "title": "Name the version",
+          "text": "Approval of what? Link the file and write “homepage v3” next to it."
+        },
+        {
+          "title": "Say what happens after",
+          "text": "“Once approved, I’ll move on to the build.” It shows why the reply matters."
+        },
+        {
+          "title": "Keep the proof with the project",
+          "text": "Save a link to the email or message where you’ll find it in six months."
+        }
+      ],
+      "cta": {
+        "title": "From first brief to final yes",
+        "text": "Clear approvals are one part of the system. The bundle gives you all five."
+      },
+      "caption": "No reply is not a yes. It’s just no reply. Here’s how to get a clear approval without being pushy.\n\nGet all 5 kits in the Complete Bundle: DKK 359.99, one-off, no subscription.",
+      "hashtags": [
+        "#clientapproval",
+        "#freelancetips",
+        "#freelancer"
+      ]
+    },
+    {
+      "number": 19,
+      "kit": "scope-signal",
+      "promotes": "scope-signal",
+      "hook": "How to talk about extra cost without cringing",
+      "tips": [
+        {
+          "title": "Say it early",
+          "text": "Bring it up before you do the work. After is when it gets awkward."
+        },
+        {
+          "title": "Start with the work",
+          "text": "“This means two new pages and a new test round.” Then give the price."
+        },
+        {
+          "title": "Use a full stop",
+          "text": "“That’s DKK 1,500 extra.” No “sorry”, no “if that’s okay”."
+        },
+        {
+          "title": "Let them decide",
+          "text": "“Would you like to go ahead, or keep the original plan?” Then wait for the answer."
+        }
+      ],
+      "cta": {
+        "title": "See the impact first",
+        "text": "Scope Signal has a practical impact check: effort, schedule, trade-offs and price effect."
+      },
+      "caption": "You’re not being difficult. You’re giving someone the information they need to choose.\n\n(The price is only an example. Use your own numbers.)",
+      "hashtags": [
+        "#freelancepricing",
+        "#freelancetips",
+        "#freelancer"
+      ]
+    },
+    {
+      "number": 20,
+      "kit": "handover-ready",
+      "promotes": "handover-ready",
+      "hook": "Never send passwords in a handover email",
+      "tips": [
+        {
+          "title": "Let the tool do it",
+          "text": "Invite the client as an owner or admin from the tool’s own settings."
+        },
+        {
+          "title": "Write down who owns what",
+          "text": "Domain, hosting, analytics, social accounts. One name for each."
+        },
+        {
+          "title": "Check access together",
+          "text": "Ask them to log in while you’re still around to help."
+        },
+        {
+          "title": "Remove yourself last",
+          "text": "Once they confirm, leave the accounts you no longer need."
+        }
+      ],
+      "cta": {
+        "title": "Hand over access with care",
+        "text": "Handover Ready has access prompts that never ask for passwords or tokens."
+      },
+      "caption": "Convenient? Yes. A good idea? No. Here’s a safer way to hand over accounts at the end of a project 🔐",
+      "hashtags": [
+        "#freelancetips",
+        "#webdesign",
+        "#freelancer"
+      ]
+    },
+    {
+      "number": 21,
+      "kit": "kickoff-clear",
+      "promotes": "complete-bundle",
+      "hook": "A messy project usually starts in week one",
+      "tips": [
+        {
+          "title": "Files in four places",
+          "text": "Pick one project folder on day one, and send everyone the same link."
+        },
+        {
+          "title": "Three people, no approver",
+          "text": "Ask early: “If you disagree, who has the final word?”"
+        },
+        {
+          "title": "A deadline with no inputs",
+          "text": "Tie the date to what you need: “Friday the 12th, if I have the copy by the 5th.”"
+        },
+        {
+          "title": "No written recap",
+          "text": "If it was only said on a call, write it down. Five lines is enough."
+        }
+      ],
+      "cta": {
+        "title": "One system from day one to done",
+        "text": "Kickoff, waiting, reviews, scope and handover. Five kits that follow the project."
+      },
+      "caption": "Chaos in week six often starts in week one. Four small fixes that are easy to make at the start.\n\nWant the whole project covered? The Complete Bundle has all 5 kits for DKK 359.99 instead of DKK 451.95.",
+      "hashtags": [
+        "#freelancetips",
+        "#projectmanagement",
+        "#freelancer"
+      ]
+    },
+    {
+      "number": 22,
+      "kit": "waiting-on",
+      "promotes": "waiting-on",
+      "hook": "“I sent that ages ago.” Did they, though?",
+      "tips": [
+        {
+          "title": "Log it when it lands",
+          "text": "Write down the date and where the file lives. Ten seconds, zero arguments."
+        },
+        {
+          "title": "Separate received from usable",
+          "text": "A blurry logo in a Word file has been received. It is not resolved."
+        },
+        {
+          "title": "Reply when something arrives",
+          "text": "“Got it, checking it today.” Now you both know the ball is with you."
+        },
+        {
+          "title": "Keep one list, not five inboxes",
+          "text": "Email, chat, calls and texts all end up in the same project note."
+        }
+      ],
+      "cta": {
+        "title": "Four statuses, no confusion",
+        "text": "Waiting On defines waiting, received, resolved and cancelled, so every item is clear."
+      },
+      "caption": "Somewhere between email, WhatsApp and “I’ll send it later”, a file went missing. A simple log settles it kindly.\n\nWhere do your clients send files? Wrong answers only 😄",
+      "hashtags": [
+        "#freelancelife",
+        "#clientwork",
+        "#freelancer"
+      ]
+    },
+    {
+      "number": 23,
+      "kit": "review-loop",
+      "promotes": "review-loop",
+      "hook": "Two people. Opposite feedback. What now?",
+      "tips": [
+        {
+          "title": "Don’t pick a side",
+          "text": "It isn’t your job to guess who outranks who."
+        },
+        {
+          "title": "Put both comments together",
+          "text": "“Anna prefers the short version, Jonas the long one.” Neutral, side by side."
+        },
+        {
+          "title": "Say what each choice means",
+          "text": "One sentence on the effect of each. Add your recommendation."
+        },
+        {
+          "title": "Ask the approver",
+          "text": "“Which one should I go with?” Pause that part until there’s an answer."
+        }
+      ],
+      "cta": {
+        "title": "The message is already drafted",
+        "text": "Review Loop includes a template for handling conflicting feedback."
+      },
+      "caption": "Marketing wants it shorter. Sales wants it longer. You just want lunch.\n\nHere’s how to get out of the middle, politely.",
+      "hashtags": [
+        "#freelancelife",
+        "#clientfeedback",
+        "#freelancer"
+      ]
+    },
+    {
+      "number": 24,
+      "kit": "scope-signal",
+      "promotes": "complete-bundle",
+      "hook": "Is it in scope? Ask these 4 questions",
+      "tips": [
+        {
+          "title": "What exactly did they ask for?",
+          "text": "Copy their words. Your summary might already be an interpretation."
+        },
+        {
+          "title": "What did we write down?",
+          "text": "Look at the agreed outputs, not at what you remember from the call."
+        },
+        {
+          "title": "What would it change?",
+          "text": "Think about time, order of work, and anything else that depends on it."
+        },
+        {
+          "title": "Who can decide?",
+          "text": "The person asking isn’t always the person who approves the budget."
+        }
+      ],
+      "cta": {
+        "title": "Ask better questions at every stage",
+        "text": "All five kits, one consistent way to run client projects."
+      },
+      "caption": "Not sure if a request is included? Don’t guess, and don’t argue. Ask these four first.\n\nThe Complete Bundle has all 5 kits for DKK 359.99, which is DKK 91.96 less than buying them separately.",
+      "hashtags": [
+        "#scopecreep",
+        "#projectmanagement",
+        "#freelancer"
+      ]
+    },
+    {
+      "number": 25,
+      "kit": "handover-ready",
+      "promotes": "handover-ready",
+      "hook": "Sent, received, approved: three different things",
+      "tips": [
+        {
+          "title": "Sent",
+          "text": "You shared the files. That’s your part, so note the date and the link."
+        },
+        {
+          "title": "Received",
+          "text": "They opened it and it works. Ask, because full spam folders are real."
+        },
+        {
+          "title": "Approved",
+          "text": "They said yes to this version. Keep the message where you can find it."
+        }
+      ],
+      "cta": {
+        "title": "Keep the three apart",
+        "text": "Handover Ready’s closeout record tracks delivery, receipt and approval separately."
+      },
+      "caption": "“But I sent it last week!” Sure. Did they get it? Did they say yes?\n\nThree little words that clear up a lot of project endings.",
+      "hashtags": [
+        "#clientcommunication",
+        "#freelancer",
+        "#freelancetips"
+      ]
+    },
+    {
+      "number": 26,
+      "kit": "kickoff-clear",
+      "promotes": "kickoff-clear",
+      "hook": "Send this after every kickoff call",
+      "tips": [
+        {
+          "title": "Line 1: the goal",
+          "text": "“By the end of this project, you’ll have…” One sentence, in their words."
+        },
+        {
+          "title": "Line 2: the outputs",
+          "text": "“I’ll deliver…” with formats and quantities, exactly as you agreed them."
+        },
+        {
+          "title": "Line 3: what I need",
+          "text": "“To start, I need X from Anna by Tuesday.” One item, one name, one date."
+        },
+        {
+          "title": "Line 4: the check",
+          "text": "“Is anything here wrong or missing?” It invites a real answer."
+        }
+      ],
+      "cta": {
+        "title": "Recaps, ready to adapt",
+        "text": "Kickoff Clear includes a kickoff recap and an input-request message."
+      },
+      "caption": "Four lines. Two minutes. Everybody remembers the same meeting.\n\nSave this one for your next kickoff call 📌",
+      "hashtags": [
+        "#clientcommunication",
+        "#freelancetips",
+        "#freelancer"
+      ]
+    },
+    {
+      "number": 27,
+      "kit": "waiting-on",
+      "promotes": "complete-bundle",
+      "hook": "What to do while a client goes quiet",
+      "tips": [
+        {
+          "title": "Work on what isn’t blocked",
+          "text": "Split the project into parts. One missing answer rarely stops all of them."
+        },
+        {
+          "title": "Offer two options, not a question",
+          "text": "“A or B?” gets a faster reply than “What do you think?”"
+        },
+        {
+          "title": "Change the channel once",
+          "text": "If two emails got no reply, try a short call. Keep it friendly."
+        },
+        {
+          "title": "Write down the pause",
+          "text": "Note when it stopped and why, so the new timeline is easy to explain."
+        }
+      ],
+      "cta": {
+        "title": "Fewer gaps, start to finish",
+        "text": "Five kits for every stage of a client project, including the quiet ones."
+      },
+      "caption": "Silence from a client is stressful. It’s also usually just a busy week on their side. Four things you can do in the meantime.\n\nAll 5 kits are in the Complete Bundle: DKK 359.99, instant download.",
+      "hashtags": [
+        "#freelancetips",
+        "#freelancelife",
+        "#clientcommunication"
+      ]
+    },
+    {
+      "number": 28,
+      "kit": "review-loop",
+      "promotes": "review-loop",
+      "hook": "Before you send work for review, do this",
+      "tips": [
+        {
+          "title": "Link one version only",
+          "text": "If there are two files, someone will review the wrong one."
+        },
+        {
+          "title": "Say what’s ready for comments",
+          "text": "“Look at the layout. The text is still a placeholder.”"
+        },
+        {
+          "title": "Give a reply date",
+          "text": "Agree on one. “Whenever you have time” tends to mean never."
+        },
+        {
+          "title": "Name who should reply",
+          "text": "One reviewer, or one person who collects everybody’s comments."
+        },
+        {
+          "title": "Say what comes next",
+          "text": "“After this round I’ll make the final changes.” People like to know the plan."
+        }
+      ],
+      "cta": {
+        "title": "Every round, on record",
+        "text": "Review Loop tracks the version, link, reviewer, date and status for each round."
+      },
+      "caption": "Better feedback starts with a better request. Run through these five before you hit send.\n\nWhich one do you usually skip? (Be honest 😅)",
+      "hashtags": [
+        "#freelancetips",
+        "#designprocess",
+        "#freelancer"
+      ]
+    },
+    {
+      "number": 29,
+      "kit": "scope-signal",
+      "promotes": "scope-signal",
+      "hook": "Said yes to an extra on a call? Do this today",
+      "tips": [
+        {
+          "title": "Write it down right away",
+          "text": "What was asked, who asked, and what you said. Two lines are fine."
+        },
+        {
+          "title": "Confirm it in writing",
+          "text": "“As discussed, I’ll add the FAQ page. Delivery moves to the 14th.”"
+        },
+        {
+          "title": "Update the plan",
+          "text": "Change the deliverables list and the date, so the old version stops confusing people."
+        },
+        {
+          "title": "Keep a change log",
+          "text": "One row per change. At the end, the final result makes sense to everyone."
+        }
+      ],
+      "cta": {
+        "title": "A change log without the fuss",
+        "text": "Scope Signal includes a decision row and change log, plus a message to confirm it."
+      },
+      "caption": "A quick yes on a call is fine. A quick yes nobody wrote down is a problem for future you.\n\nSend that confirmation before you close the laptop 💻",
+      "hashtags": [
+        "#freelancetips",
+        "#clientwork",
+        "#freelancer"
+      ]
+    },
+    {
+      "number": 30,
+      "kit": "handover-ready",
+      "promotes": "complete-bundle",
+      "hook": "What to write when the project is done",
+      "tips": [
+        {
+          "title": "Open with the result",
+          "text": "“Your new site is live and ready for customers.” Good news goes first."
+        },
+        {
+          "title": "List what they’re getting",
+          "text": "Every deliverable with a link. Short lines, no hunting."
+        },
+        {
+          "title": "Be open about what’s left",
+          "text": "“The Danish text is still with your translator.” Clear beats perfect."
+        },
+        {
+          "title": "Ask one easy question",
+          "text": "“Can you confirm everything opens?” One question gets one answer."
+        }
+      ],
+      "cta": {
+        "title": "Every stage, already drafted",
+        "text": "Each kit in the bundle includes client messages you can adapt and send."
+      },
+      "caption": "The final email deserves more than “here you go!” Four lines that end a project well.\n\nEvery stage from kickoff to handover is in the Complete Bundle: 5 kits for DKK 359.99.",
+      "hashtags": [
+        "#freelancelife",
+        "#clientcommunication",
+        "#freelancer"
+      ]
+    }
+  ]
+}
