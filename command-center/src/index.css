@@ -116,6 +116,8 @@
 @media (display-mode: standalone) {
   .app { height: var(--app-h, 100vh); }
 }
+/* Set in main.tsx for the app installed on an iPhone. */
+.full-screen .app { height: var(--app-h, var(--screen-h)); }
 
 .card {
   background: var(--color-card);
