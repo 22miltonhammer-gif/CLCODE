@@ -7,7 +7,7 @@ import { Sheet } from './Sheet'
 
 const FIELDS: [keyof Targets, string, string][] = [
   ['p', 'Protein', 'g'], ['c', 'Carbs', 'g'], ['f', 'Fat', 'g'], ['kcal', 'Calories', 'kcal'],
-  ['water', 'Water', 'ml'], ['sleep', 'Sleep', 'h'], ['sessions', 'Training', '/wk'],
+  ['water', 'Water', 'ml'], ['sessions', 'Training', '/wk'],
 ]
 
 async function exportBackup() {
@@ -55,7 +55,7 @@ export function SettingsSheet({ targets, name, count, onClose }: { targets: Targ
       <h3 className="px-5 pt-5 text-[17px] font-bold">Targets</h3>
       <div className="mx-5 mt-2 grid grid-cols-2 gap-2">
         {FIELDS.map(([key, label, unit]) => (
-          <label key={key} className="flex h-[52px] items-center gap-1 rounded-[14px] border border-line bg-bg px-3 last:col-span-2">
+          <label key={key} className="flex h-[52px] items-center gap-1 rounded-[14px] border border-line bg-bg px-3">
             <span className="flex-1 text-[15px]">{label}</span>
             <input key={targets[key]} defaultValue={targets[key]} inputMode="decimal" enterKeyHint="done"
               onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }}

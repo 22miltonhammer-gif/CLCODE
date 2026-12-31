@@ -4,10 +4,10 @@ import type { Entry, Food, Macros, Metric, MetricName, Task, Targets } from './t
 
 export type DayStats = {
   macros: Macros; meals: number; workouts: number; minutes: number; volume: number
-  tasksDone: number; metrics: number; water: number; sleep: number; any: boolean
+  tasksDone: number; metrics: number; water: number; any: boolean
 }
 const EMPTY: DayStats = {
-  macros: { kcal: 0, p: 0, c: 0, f: 0 }, meals: 0, workouts: 0, minutes: 0, volume: 0, tasksDone: 0, metrics: 0, water: 0, sleep: 0, any: false,
+  macros: { kcal: 0, p: 0, c: 0, f: 0 }, meals: 0, workouts: 0, minutes: 0, volume: 0, tasksDone: 0, metrics: 0, water: 0, any: false,
 }
 
 let cache: { entries: Entry[]; days: Map<Day, DayStats> } | null = null
@@ -36,7 +36,6 @@ function index(entries: Entry[]) {
       const s = at(e.day)
       s.metrics++
       if (e.metric === 'water') s.water += e.value
-      if (e.metric === 'sleep') s.sleep = e.value
     }
     else if (e.kind === 'note') at(e.day)
     else if (e.kind === 'task' && e.doneAt) at(dayOf(e.doneAt)).tasksDone++
@@ -109,13 +108,12 @@ export function habit(entries: Entry[], today: Day, test: (d: DayStats) => boole
   return { total, run }
 }
 
-/** The five daily goals. Training counts on rest days once the week's sessions are done. */
+/** The daily goals. Training counts on rest days once the week's sessions are done. */
 export function goals(entries: Entry[], today: Day, t: Targets) {
   const s = statsFor(entries, today)
   const q = queue(entries, today)
   const sessions = weeks(entries, today, 1)[0].sessions
   return [
-    { label: 'Sleep', done: s.sleep >= t.sleep },
     { label: 'Water', done: s.water >= t.water },
     { label: 'Protein', done: s.macros.p >= t.p },
     { label: 'Training', done: s.workouts > 0 || sessions >= t.sessions },

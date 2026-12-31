@@ -51,7 +51,7 @@ describe('routing', () => {
     ['coffee with Anna friday', 'event'], ['tax deadline 15 march', 'event'], ['review meeting tomorrow 14:00', 'event'],
     ['bench 4x8 80kg', 'workout'], ['5k run 22:30', 'workout'], ['push day', 'workout'], ['swim 1000m', 'workout'],
     ['weight training 45m', 'workout'], ['run at 7am', 'workout'],
-    ['78.2kg', 'metric'], ['sleep 7h30', 'metric'], ['10,400 steps', 'metric'], ['weight 78kg yesterday', 'metric'],
+    ['78.2kg', 'metric'], ['10,400 steps', 'metric'], ['weight 78kg yesterday', 'metric'],
     ['felt sharp this morning', 'note'], ['back in the office', 'note'],
   ]
   it.each(cases)('%s -> %s', (s, kind) => expect(d(s).kind).toBe(kind))
@@ -105,7 +105,6 @@ describe('details', () => {
     expect(d('run at 7am')).toMatchObject({ day: '2026-12-31', time: '07:00' })
   })
   it('metrics', () => {
-    expect(d('sleep 7h30').value).toBe(7.5)
     expect(d('10,400 steps').value).toBe(10400)
     expect(d('10k steps').value).toBe(10000)
     expect(d('1,5l water')).toMatchObject({ metric: 'water', value: 1500 })

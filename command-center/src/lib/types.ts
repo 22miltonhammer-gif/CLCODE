@@ -34,14 +34,15 @@ export type Entry = Food | Workout | Event | Task | Metric | Note
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never
 export type Draft = DistributiveOmit<Entry, 'id' | 'created'>
 
-/** Daily macros, water in ml and sleep in hours; training sessions are per week. */
-export type Targets = Macros & { water: number; sleep: number; sessions: number }
-export const DEFAULT_TARGETS: Targets = { kcal: 2600, p: 120, c: 360, f: 75, water: 2500, sleep: 8, sessions: 4 }
+/** Daily macros and water in ml; training sessions are per week. */
+export type Targets = Macros & { water: number; sessions: number }
+export const DEFAULT_TARGETS: Targets = { kcal: 2600, p: 120, c: 360, f: 75, water: 2500, sessions: 4 }
 
 export const METRICS: Record<MetricName, { label: string; unit: string; digits: number }> = {
   weight: { label: 'Weight', unit: 'kg', digits: 1 },
   hrv: { label: 'HRV', unit: 'ms', digits: 0 },
   rhr: { label: 'Resting HR', unit: 'bpm', digits: 0 },
+  // No longer offered; kept so entries logged before still open.
   sleep: { label: 'Sleep', unit: 'h', digits: 1 },
   steps: { label: 'Steps', unit: '', digits: 0 },
   water: { label: 'Water', unit: 'ml', digits: 0 },

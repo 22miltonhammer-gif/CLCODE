@@ -24,7 +24,7 @@ data, so install first and log there.
 | Workout | `leg workout 50m`, `5k run 22m`, `squat 3x12 5kg` |
 | Event | `meeting tomorrow at 14:00`, `return flight jan 8 10am`, `sync monday 14:00-15:30` |
 | Task | `todo update crm client fields`, `todo send invoice by friday p1` |
-| Body | `weight 78.2kg`, `water 500ml`, `hrv 84`, `sleep 7h30`, `10400 steps` |
+| Body | `weight 78.2kg`, `water 500ml`, `hrv 84`, `10400 steps` |
 
 The tag above the input shows how the line was read. Tap it to pick another category. Tap any entry to edit it, or
 swipe it left to delete.

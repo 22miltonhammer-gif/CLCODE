@@ -47,7 +47,12 @@ export function App() {
   const onScroll = () => {
     const el = pager.current!
     const at = el.scrollLeft / el.clientWidth
-    marker.current!.style.transform = `translateX(${at * 100}%)`
+    if (marker.current) {
+      // The lens stretches between tabs like a droplet and settles round on arrival.
+      const pull = Math.abs(at - Math.round(at)) * 2
+      marker.current.style.transform = `translateX(${at * 100}%)`
+      ;(marker.current.firstElementChild as HTMLElement).style.transform = pull > 0.01 ? `scale(${1 + pull * 0.22}, ${1 - pull * 0.12})` : ''
+    }
     setTab(Math.max(0, Math.min(TABS.length - 1, Math.round(at))))
   }
   const go = useCallback((i: number) => {
@@ -89,32 +94,33 @@ export function App() {
             </div>
           ))}
         </main>
-        <div className="relative shrink-0 pb-1.5 pt-2">
-          {toast && (
-            <div key={toast.id} role="status" className="absolute inset-x-3 bottom-full">
-              <div className="rise flex h-12 items-center justify-between rounded-[16px] border border-fill bg-line pl-4 shadow-[0_8px_24px_rgba(0,0,0,.5)]">
-                <span className="text-[14px]">{toast.text}</span>
-                <button onClick={() => { tick(); toast.undo(); setToast(null) }} className="press h-11 px-4 text-[15px] font-bold text-hot-text">Undo</button>
+        {/* Floats over the pages so they show through the glass. */}
+        <div className={`absolute inset-x-0 bottom-0 z-10 ${keyboard ? 'bg-gradient-to-t from-bg from-50% to-transparent pb-1.5' : 'pb-[var(--dock-gap)]'}`}>
+          <div className="relative">
+            {toast && (
+              <div key={toast.id} role="status" className="absolute inset-x-3 bottom-full pb-2">
+                <div className="rise flex h-12 items-center justify-between rounded-[16px] border border-fill bg-line pl-4 shadow-[0_8px_24px_rgba(0,0,0,.5)]">
+                  <span className="text-[14px]">{toast.text}</span>
+                  <button onClick={() => { tick(); toast.undo(); setToast(null) }} className="press h-11 px-4 text-[15px] font-bold text-hot-text">Undo</button>
+                </div>
               </div>
-            </div>
+            )}
+            <Omnibar entries={entries} input={input} text={text} setText={setText} onLog={onLog} onFocus={() => setToast(null)} />
+          </div>
+          {!keyboard && (
+            <nav role="tablist" aria-label="Views" className="glass relative mx-3 mt-2 flex rounded-full p-1">
+              <span ref={marker} aria-hidden className="absolute inset-y-1 left-1 w-[calc((100%-8px)/4)]" style={{ transform: `translateX(${tab * 100}%)` }}>
+                <span className="lens block h-full rounded-full" />
+              </span>
+              {TABS.map(({ label, Icon }, i) => (
+                <button key={label} role="tab" aria-selected={i === tab} onClick={() => { tick(); go(i) }}
+                  className={`press relative flex h-[54px] flex-1 flex-col items-center justify-center gap-0.5 text-[12px] font-semibold leading-4 ${i === tab ? 'text-black' : 'text-fg'}`}>
+                  <Icon size={21} strokeWidth={i === tab ? 2.5 : 2} /> {label}
+                </button>
+              ))}
+            </nav>
           )}
-          <Omnibar entries={entries} input={input} text={text} setText={setText} onLog={onLog} onFocus={() => setToast(null)} />
         </div>
-        {!keyboard && (
-          <nav role="tablist" aria-label="Views" className="relative flex shrink-0 px-3 pb-[env(safe-area-inset-bottom)]">
-            <span ref={marker} aria-hidden className="absolute left-3 top-1 flex w-[calc((100%-24px)/4)] justify-center" style={{ transform: `translateX(${tab * 100}%)` }}>
-              <span className="h-[30px] w-14 rounded-full bg-hot" />
-            </span>
-            {TABS.map(({ label, Icon }, i) => (
-              <button key={label} role="tab" aria-selected={i === tab} onClick={() => { tick(); go(i) }}
-                className={`press relative flex h-[54px] flex-1 flex-col items-center pt-1 text-[12px] leading-4 ${i === tab ? 'font-semibold text-fg' : 'text-mute'}`}>
-                <span className={`grid h-[30px] place-items-center ${i === tab ? 'text-black' : ''}`}>
-                <Icon size={20} strokeWidth={i === tab ? 2.5 : 2} /></span>
-                <span className="mt-0.5">{label}</span>
-              </button>
-            ))}
-          </nav>
-        )}
       </div>
       {opened && <EntrySheet key={opened.id} entry={opened} today={today} onClose={() => setOpenId(null)} onDelete={() => onDelete(opened)} />}
       {settings && <SettingsSheet targets={targets} name={name} count={entries.length} onClose={() => setSettings(false)} />}

@@ -1,9 +1,8 @@
-import { Beef, Check, Droplet, Dumbbell, Minus, Moon, Plus } from 'lucide-react'
+import { Beef, Check, Droplet, Dumbbell, Minus, Plus } from 'lucide-react'
 import { Card, Ring } from '../ui/kit'
 import { tick } from '../lib/haptics'
-import { goals, series, statsFor, weeks } from '../lib/stats'
-import { put } from '../lib/store'
-import { addDays, diffDays, weekday, YEAR, zoned } from '../lib/time'
+import { goals, statsFor, weeks } from '../lib/stats'
+import { diffDays, weekday, YEAR, zoned } from '../lib/time'
 import type { Metric } from '../lib/types'
 import type { ViewProps } from './shared'
 
@@ -40,7 +39,7 @@ function DailyGoals({ entries, targets, today }: ViewProps) {
         <div className="display text-[42px] leading-[39px] text-hot">{Math.round((done / list.length) * 100)}%</div>
       </div>
       <p className="-mt-6 text-right text-[13px] text-mute">{done} of {list.length} daily goals</p>
-      <ul className="mt-4 grid grid-cols-5 gap-1.5">
+      <ul className="mt-4 grid grid-cols-4 gap-1.5">
         {list.map((g) => (
           <li key={g.label}>
             <div className={`h-1.5 rounded-full ${g.done ? 'ember' : 'bg-fill'}`} />
@@ -61,64 +60,39 @@ function DailyGoals({ entries, targets, today }: ViewProps) {
   )
 }
 
-function Sleep({ entries, targets, today, onLog, onType }: ViewProps) {
-  const all = series(entries, 'sleep')
-  const last = all.at(-1)?.day === today ? all.at(-1) : undefined
-  const nights = Array.from({ length: 7 }, (_, i) => statsFor(entries, addDays(today, i - 6)).sleep)
-  const top = Math.max(targets.sleep, ...nights)
-  const change = (by: number) => {
-    // The first tap starts from the target, then each tap moves half an hour.
-    const value = last ? Math.max(0.5, Math.min(24, last.value + by)) : targets.sleep
-    const text = `sleep ${value}h`
-    if (last) put({ ...last, value, text })
-    else onLog({ kind: 'metric', metric: 'sleep', value, text, day: today, time: zoned(Date.now()).time })
-  }
-  return (
-    <Card title="Sleep" Icon={Moon} aside={`${targets.sleep} h goal`}>
-      <button onClick={() => onType('sleep ')} aria-label={`Sleep ${last ? `${last.value} hours` : 'not logged'}. Type a value`} className="block min-h-11 w-full text-left">
-        <Big value={last ? String(last.value) : '–'} unit={last ? 'hours' : 'Not logged'} />
-      </button>
-      <div className="mt-2 flex h-[34px] items-end gap-1" role="img" aria-label={`Last 7 nights: ${nights.map((n) => n || 'none').join(', ')} hours`}>
-        {nights.map((n, i) => (
-          <div key={i} className={`flex-1 rounded-[3px] ${!n ? 'bg-line' : i === 6 ? 'bg-hot' : 'bg-[#6e6e73]'}`} style={{ height: n ? `${(n / top) * 100}%` : 3 }} />
-        ))}
-      </div>
-      <div className="mt-3 flex gap-2">
-        <Step label="Half an hour less sleep" disabled={!last} onClick={() => change(-0.5)} />
-        <Step label={last ? 'Half an hour more sleep' : `Log ${targets.sleep} hours of sleep`} plus onClick={() => change(0.5)} />
-      </div>
-    </Card>
-  )
-}
-
 function Water({ entries, targets, today, onLog, onDelete, onType }: ViewProps) {
   const ml = statsFor(entries, today).water
   const share = Math.min(1, ml / targets.water)
+  const glasses = Math.ceil(targets.water / GLASS)
   const last = entries.filter((e): e is Metric => e.kind === 'metric' && e.metric === 'water' && e.day === today)
     .reduce<Metric | null>((a, b) => (a && a.created > b.created ? a : b), null)
   const add = () => onLog({ kind: 'metric', metric: 'water', value: GLASS, text: `water ${GLASS}ml`, day: today, time: zoned(Date.now()).time })
   return (
-    <Card title="Water" Icon={Droplet} aside={`${targets.water / 1000} l goal`}>
-      <div className="flex justify-between">
-        <button onClick={() => onType('water ')} aria-label={`Water ${ml} millilitres. Type an amount`} className="min-h-11 text-left">
-          <Big value={String(Math.round(ml / 10) / 100)} unit="litres" />
-        </button>
-      </div>
-      <div className="mt-2 flex items-end justify-between">
-        <div className="flex flex-col justify-end">
-          <p className="mb-3 text-[13px] text-mute">{share >= 1 ? 'Goal reached' : `${Math.ceil((targets.water - ml) / GLASS)} glasses left`}</p>
-          <div className="flex gap-2">
+    <Card title="Water" Icon={Droplet} aside={`${targets.water / 1000} l goal`} className="col-span-2">
+      <div className="flex items-end justify-between gap-4">
+        <div className="min-w-0 flex-1">
+          <button onClick={() => onType('water ')} aria-label={`Water ${ml} millilitres. Type an amount`} className="block min-h-11 text-left">
+            <Big value={String(Math.round(ml / 10) / 100)} unit={share >= 1 ? 'litres, goal reached' : `litres, ${Math.ceil((targets.water - ml) / GLASS)} glasses left`} />
+          </button>
+          {glasses <= 16 && (
+            <div className="mt-2 flex gap-1.5" aria-hidden>
+              {Array.from({ length: glasses }, (_, i) => (
+                <i key={i} className={`size-2.5 rounded-full transition-colors duration-300 ${ml >= Math.min(targets.water, (i + 1) * GLASS) ? 'bg-hot' : 'bg-fill'}`} />
+              ))}
+            </div>
+          )}
+          <div className="mt-3 flex gap-2">
             <Step label="Remove the last water entry" disabled={!last} onClick={() => last && onDelete(last)} />
             <Step label={`Add ${GLASS} millilitres`} plus onClick={add} />
           </div>
         </div>
-        <svg viewBox="0 0 48 88" width="42" height="80" fill="none" aria-hidden>
+        <svg viewBox="0 0 48 88" width="64" height="117" fill="none" className="mr-3 shrink-0" aria-hidden>
           <defs><clipPath id="glass"><path d="M5 5H43L38 81Q37.7 84 35 84H13Q10.3 84 10 81Z" /></clipPath></defs>
           <g clipPath="url(#glass)">
             <rect width="48" height="88" fill="#262628" />
             <rect width="48" height="88" fill="#ff5500" style={{ transform: `translateY(${86 - share * 76}px)`, transition: 'transform 500ms cubic-bezier(.2,.8,.2,1)' }} />
           </g>
-          <path d="M3 3H45L40 81Q39.6 86 35 86H13Q8.4 86 8 81Z" stroke="#d1d1d6" strokeWidth="2" strokeLinejoin="round" />
+          <path d="M3 3H45L40 81Q39.6 86 35 86H13Q8.4 86 8 81Z" stroke="#d1d1d6" strokeWidth="1.6" strokeLinejoin="round" />
         </svg>
       </div>
     </Card>
@@ -165,7 +139,6 @@ export function Bento(props: ViewProps) {
     <div className="space-y-2.5">
       <DailyGoals {...props} />
       <div className="grid grid-cols-2 gap-2.5">
-        <Sleep {...props} />
         <Water {...props} />
         <Training {...props} />
         <Protein {...props} />

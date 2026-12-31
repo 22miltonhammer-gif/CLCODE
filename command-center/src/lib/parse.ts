@@ -310,7 +310,6 @@ const METRIC_RE: [MetricName, RegExp][] = [
   ['weight', /^(\d{2,3}(?:[.,]\d+)?)\s*(kg|lbs?)$/i],
   ['hrv', new RegExp(`^hrv${N}(?:ms)?$`, 'i')],
   ['rhr', new RegExp(`^(?:rhr|resting (?:hr|heart rate|pulse))${N}(?:bpm)?$`, 'i')],
-  ['sleep', /^(?:sleep|slept)[:\s]*(\d+(?:[.,]\d+)?)\s*(?:(?:h|hrs?|hours?)\s*(?:(\d{1,2})\s*(?:m|mins?)?)?|:([0-5]\d))?$/i],
   ['steps', /^steps[:\s]*(\d+(?:[.,]\d+)?)\s*(k)?$/i],
   ['steps', /^(\d+(?:[.,]\d+)?)\s*(k)?\s*steps$/i],
   ['bodyfat', new RegExp(`^(?:body ?fat|bf)${N}%?$`, 'i')],
@@ -334,7 +333,6 @@ function parseMetric(text: string): { metric: MetricName; value: number } | null
     if (!m) continue
     let value = num(m[1])
     if (metric === 'weight' && /^(l|p)/i.test(m[2] ?? '')) value *= 0.4536
-    if (metric === 'sleep') value += +(m[2] ?? m[3] ?? 0) / 60
     if (metric === 'steps') {
       // 10,400 and 10.400 are thousands, not decimals.
       if (/^\d{1,3}[.,]\d{3}$/.test(m[1])) value = +m[1].replace(/[.,]/, '')

@@ -25,7 +25,7 @@ function Bar({ label, value, target, unit }: { label: string; value: number; tar
   )
 }
 
-const OTHERS: MetricName[] = ['hrv', 'rhr', 'sleep', 'steps', 'bodyfat']
+const OTHERS: MetricName[] = ['hrv', 'rhr', 'steps', 'bodyfat']
 
 export const Fuel = memo(function Fuel({ entries, targets, today, latest, onOpen, onDelete }: ViewProps) {
   const [back, setBack] = useState(0)
