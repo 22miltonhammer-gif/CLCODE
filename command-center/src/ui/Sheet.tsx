@@ -2,7 +2,7 @@ import { useEffect, useRef, type PointerEvent, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 
 /** Bottom sheet. Drag the header down, tap outside or press Escape to close. */
-export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+export function Sheet({ title, onClose, children, footer }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode }) {
   const panel = useRef<HTMLDivElement>(null)
   const shade = useRef<HTMLDivElement>(null)
   const closing = useRef(false)
@@ -61,7 +61,8 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
           <h2 className="text-[22px] font-bold tracking-tight">{title}</h2>
           <button onClick={close} aria-label="Close" className="press grid size-11 place-items-center rounded-full bg-line text-soft"><X size={20} /></button>
         </header>
-        <div className="min-h-0 overflow-y-auto overscroll-contain pb-[max(16px,env(safe-area-inset-bottom))]">{children}</div>
+        <div className={`min-h-0 overflow-y-auto overscroll-contain ${footer ? '' : 'pb-[max(16px,env(safe-area-inset-bottom))]'}`}>{children}</div>
+        {footer}
       </div>
     </div>
   )

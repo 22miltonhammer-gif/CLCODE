@@ -3,6 +3,7 @@ import { tick } from './lib/haptics'
 import { add, put, remove, useStore } from './lib/store'
 import { relDay } from './lib/time'
 import type { Draft, Entry } from './lib/types'
+import { AssistantSheet, EMPTY_CHAT } from './ui/AssistantSheet'
 import { EntrySheet } from './ui/EntrySheet'
 import { useKeyboard, useToday } from './ui/hooks'
 import { KIND } from './ui/kit'
@@ -33,6 +34,8 @@ export function App() {
   const [text, setText] = useState('')
   const [openId, setOpenId] = useState<string | null>(null)
   const [settings, setSettings] = useState(false)
+  const [assistant, setAssistant] = useState(false)
+  const [chat, setChat] = useState(EMPTY_CHAT)
   const [latest, setLatest] = useState<string | null>(null)
   const [toast, setToast] = useState<Toast | null>(null)
   const bar = useRef<TabBarHandle>(null)
@@ -69,14 +72,14 @@ export function App() {
   const onOpen = useCallback((entry: Entry) => { tick(); setOpenId(entry.id) }, [])
 
   const opened = entries.find((e) => e.id === openId)
-  const covered = !!opened || settings
+  const covered = !!opened || settings || assistant
   if (!ready) return null
 
   return (
     <div className="app">
       <div className="flex min-h-0 flex-1 flex-col" inert={covered}>
         {!keyboard && (
-          <Header name={name} onSettings={() => { tick(); setSettings(true) }} />
+          <Header name={name} onAssistant={() => { tick(); setToast(null); setAssistant(true) }} onSettings={() => { tick(); setSettings(true) }} />
         )}
         {error && <p role="alert" className="mx-4 mb-2 shrink-0 rounded-[16px] bg-hot px-4 py-3 text-[14px] font-semibold text-black">{error}</p>}
         <main {...pager.handlers} className="pager min-h-0 flex-1">
@@ -109,6 +112,7 @@ export function App() {
         </div>
       </div>
       {opened && <EntrySheet key={opened.id} entry={opened} today={today} onClose={() => setOpenId(null)} onDelete={() => onDelete(opened)} />}
+      {assistant && <AssistantSheet entries={entries} targets={targets} today={today} keyboard={keyboard} chat={chat} setChat={setChat} onAdd={onLog} onClose={() => setAssistant(false)} />}
       {settings && <SettingsSheet targets={targets} name={name} count={entries.length} onClose={() => setSettings(false)} />}
     </div>
   )

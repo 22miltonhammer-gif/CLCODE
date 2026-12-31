@@ -28,8 +28,7 @@ function height() {
 }
 
 export function fitScreen() {
-  const installed = (navigator as { standalone?: boolean }).standalone || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches
-  if (!installed || !/iPhone/.test(navigator.userAgent)) return
+  if (!(navigator as { standalone?: boolean }).standalone || !/iPhone/.test(navigator.userAgent)) return
   const root = document.documentElement
   probe = document.createElement('div')
   probe.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:env(safe-area-inset-top);visibility:hidden;pointer-events:none'
