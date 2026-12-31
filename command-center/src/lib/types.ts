@@ -4,8 +4,8 @@ export type Kind = 'food' | 'workout' | 'event' | 'task' | 'metric' | 'note'
 export type MetricName = 'weight' | 'hrv' | 'rhr' | 'sleep' | 'steps' | 'bodyfat' | 'water'
 export type Macros = { kcal: number; p: number; c: number; f: number }
 /** `known: false` means nothing in the food table matched, so it counts as zero. */
-/** `water` is ml, for water logged as part of a meal. */
-export type FoodItem = Macros & { name: string; qty: string; known: boolean; water?: number }
+/** `water` is ml, for water logged as part of a meal. `via` is the USDA food it was matched to. */
+export type FoodItem = Macros & { name: string; qty: string; known: boolean; water?: number; via?: string }
 
 type Base = {
   id: string

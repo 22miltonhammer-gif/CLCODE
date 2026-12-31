@@ -1,9 +1,11 @@
 import { createRoot } from 'react-dom/client'
 import { App } from './App'
+import { loadWide } from './lib/foods'
 import { load } from './lib/store'
 import './index.css'
 
-void load()
+// The big food list loads after the first paint, so it never slows the launch.
+void load().then(() => setTimeout(() => void loadWide().catch(() => {}), 600))
 createRoot(document.getElementById('root')!).render(<App />)
 
 // iOS keeps an installed app alive for days, so it looks for a new version each time it comes to

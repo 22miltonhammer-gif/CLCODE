@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { FOODS, loadWide } from './foods'
 import { parse, sumMacros } from './parse'
 import { addDays, dayOf, toEpoch, zoned, zoneLabel } from './time'
 
@@ -117,5 +118,61 @@ describe('details', () => {
     expect(parse('buy milk', now, 'note')!.draft.kind).toBe('note')
     expect(parse('stairs 20m', now, 'workout')!.draft).toMatchObject({ activity: 'Workout', minutes: 20 })
     expect(parse('', now)).toBeNull()
+  })
+})
+
+describe('foods', () => {
+  const names = (s: string) => d(s).items.map((i: any) => i.name)
+  it('has sane rows, each name once', () => {
+    expect(FOODS.length).toBeGreaterThan(1400)
+    expect(new Set(FOODS.map((f) => f.name)).size).toBe(FOODS.length)
+    for (const f of FOODS) {
+      expect([f.kcal, f.p, f.c, f.f, f.piece, f.cup, f.can].every(Number.isFinite), f.name).toBe(true)
+      expect(f.p + f.c + f.f, f.name).toBeLessThanOrEqual(101)
+      expect(f.tokens.length, f.name).toBeGreaterThan(0)
+    }
+  })
+  it('every food is found by its own name', () => {
+    const bad = FOODS.filter((f) => {
+      const r = p(`100g ${f.name}`)
+      return r.draft.kind !== 'food' || d(`100g ${f.name}`).items.length !== 1 || Math.abs(macros(`100g ${f.name}`).kcal - f.kcal) > 1
+    }).map((f) => f.name)
+    expect(bad).toEqual([])
+  })
+  it('lobster and eggs', () => {
+    expect(macros('200g lobster')).toMatchObject({ kcal: 178, p: 38 })
+    expect(macros('2 scrambled eggs').kcal).toBe(182)
+    expect(d('scrambled eggs').kind).toBe('food')
+  })
+  it('keeps dish names together', () => {
+    expect(names('mac and cheese')).toEqual(['Mac and cheese'])
+    expect(names('300g mac n cheese, 1 beer')).toEqual(['Mac and cheese', 'Beer'])
+    expect(names('fish & chips')).toEqual(['Fish and chips'])
+    expect(names('50g m&ms')).toEqual(['M&ms'])
+    expect(names('steak and eggs')).toEqual(['Steak', 'Eggs'])
+    expect(names('1 bowl cereal with milk')).toEqual(['Cereal with milk'])
+  })
+  it('plurals and accents', () => {
+    for (const s of ['2 cookies', '2 brownies', '2 smoothies', '2 peaches', '2 sandwiches', '2 quiches', 'cr\u00e8me br\u00fbl\u00e9e', 'rugbr\u00f8d'])
+      expect(p(s).draft.kind === 'food' && !p(s).warning, s).toBe(true)
+  })
+  it('cans and pints', () => {
+    expect(macros('1 can tuna').kcal).toBe(128)
+    expect(macros('1 can of coke').kcal).toBe(139)
+    expect(macros('1 pint beer').kcal).toBe(215)
+  })
+  it('looks other foods up in the USDA list, and says so', async () => {
+    expect(p('100g emu').info).toBeUndefined()
+    await loadWide()
+    expect(p('100g emu').info).toContain('Matched to Emu')
+    expect(macros('100g emu').kcal).toBeGreaterThan(100)
+    expect(p('200g lobster').info).toBeUndefined()
+    expect(d('200g chicken, 2 zorblax').items[1].known).toBe(false)
+  })
+  it('leaves things that are not food alone', () => {
+    const kinds = { workout: ['dips 20kg', '3x12 dips', 'squash 45 min', 'leg press 100kg', '5 pull ups'],
+      note: ['a break', 'coffee 20 min', '3 bars', '2 calls', '10 burpees', '3 emails', '2 shells', 'a new watch', 'rocket launch'],
+      task: ['review 3 pages', 'buy lobster', 'todo buy 2 eggs'] }
+    for (const [kind, list] of Object.entries(kinds)) for (const s of list) expect(d(s).kind, s).toBe(kind)
   })
 })

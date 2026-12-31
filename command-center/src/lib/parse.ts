@@ -1,8 +1,8 @@
-import { findFood } from './foods'
+import { findFood, JOINED } from './foods'
 import { addDays, isDay, relDay, toEpoch, weekday, zoned, type Day } from './time'
 import { METRICS, type Draft, type FoodItem, type Kind, type Macros, type MetricName, type Workout } from './types'
 
-export type Parsed = { draft: Draft; summary: string; warning?: string }
+export type Parsed = { draft: Draft; summary: string; warning?: string; info?: string }
 
 const num = (s: string) => parseFloat(s.replace(',', '.'))
 const r1 = (n: number) => Math.round(n * 10) / 10
@@ -25,7 +25,7 @@ export function minutesLabel(m: number) {
 
 type When = { day?: Day; time?: string; end?: string; deadline: boolean; rest: string }
 
-const WD = '(mon|tue|wed|thu|fri|sat|sun)(?:day|s|sday|nesday|rs|rsday|urday)?'
+const WD = '(mon|tue|wed|thu|fri|sat|sun(?![ -]?dried))(?:day|s|sday|nesday|rs|rsday|urday)?'
 const MO = '(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)(?:uary|ruary|ch|il|e|y|ust|t|tember|ober|ember)?'
 const MONTH_KEYS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
 const WD_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']
@@ -142,7 +142,7 @@ const UNIT_G: Record<string, number> = {
   g: 1, gr: 1, gram: 1, grams: 1, kg: 1000, mg: 0.001, ml: 1, cl: 10, dl: 100, l: 1000, liter: 1000,
   liters: 1000, litre: 1000, litres: 1000, oz: 28.35, lb: 453.6, lbs: 453.6,
   tbsp: 15, tablespoon: 15, tablespoons: 15, tsp: 5, teaspoon: 5, teaspoons: 5,
-  scoop: 30, scoops: 30, glass: 250, glasses: 250, can: 330, cans: 330, bottle: 500, bottles: 500,
+  scoop: 30, scoops: 30, glass: 250, glasses: 250, pint: 500, pints: 500, can: -2, cans: -2, tin: -2, tins: -2, bottle: 500, bottles: 500,
   handful: 30, handfuls: 30, bowl: 300, bowls: 300, cup: -1, cups: -1,
 }
 const UNITS = Object.keys(UNIT_G).sort((a, b) => b.length - a.length).join('|')
@@ -152,18 +152,21 @@ const WEIGHED_ALL = new RegExp(WEIGHED, 'gi')
 
 function segments(text: string) {
   return text
+    .replace(/\s*&\s*(?!\s*m\b|ms\b|m's\b)|\s+'?n'?\s+/gi, ' and ')
+    // Holds dish names together through the split.
+    .replace(JOINED, (m) => m.replace(/ (and|with) /gi, '\u0001$1\u0001'))
     // A comma between digits is a decimal comma: 1,5l
-    .split(/;|\+|&|\n|,(?!\d)|(?<!\d),|\s+(?:and|with|plus)\s+(?!milk\b)/i)
+    .split(/;|\+|\n|,(?!\d)|(?<!\d),|\s+(?:and|with|plus)\s+(?!milk\b)/i)
     .flatMap((s) => {
       // "200g chicken 150g rice" has no separators, so cut before each weighed amount.
       const cuts = [...s.matchAll(WEIGHED_ALL)].map((m) => m.index)
       if (cuts.length < 2 || s.slice(0, cuts[0]).trim()) return [s]
       return cuts.map((c, i) => s.slice(c, cuts[i + 1]))
     })
-    .map(squash).filter(Boolean)
+    .map((s) => squash(s.replace(/\u0001/g, ' '))).filter(Boolean)
 }
 
-const NOT_MACRO = String.raw`(?!\s*(?:powder|bar|shake|yogh?urt|pudding|pancake|free|isolate))`
+const NOT_MACRO = String.raw`(?!\s*(?:powder|bar|shake|yogh?urt|pudding|pancake|free|isolate|milk|cookie|ice cream|drink|oat|bread|pasta|smoothie))`
 function explicitMacros(seg: string) {
   const got: Partial<Macros> = {}
   let rest = seg
@@ -178,7 +181,8 @@ function explicitMacros(seg: string) {
   return Object.keys(got).length ? { got, rest: squash(rest) } : null
 }
 
-function parseFood(text: string) {
+/** `wide` also searches the USDA list, for input that is clearly about food. */
+function parseFood(text: string, wide = false) {
   type Work = FoodItem & { noKcal?: boolean }
   const items: Work[] = []
   let quantified = 0
@@ -198,10 +202,10 @@ function parseFood(text: string) {
     }
     const weighed = WEIGHED.exec(seg)
     const counted = weighed ? null
-      : new RegExp(String.raw`(?<![\d.,/])(${AMOUNT}|half(?:\s+an?)?|an?|one|two|three|four)\s*x?\s+(?:(?:large|small|medium|big)\s+)?((?:slices?|pieces?|servings?|portions?)\b)?`, 'i').exec(seg)
+      : new RegExp(String.raw`(?<![\d.,/])(${AMOUNT}|half(?:\s+an?)?|an?|one|two|three|four)\s*x?\s+(?:(?:large|small|medium|big(?!\s*mac))\s+)?(?!(?:min(?:ute)?s?|h(?:ou)?rs?|h|km|k|miles?|reps?|sets?|days?|weeks?|rounds?|laps?|pages?)\b)((?:slices?|pieces?|servings?|portions?)\b)?`, 'i').exec(seg)
     const m = weighed ?? counted
     const name = squash((m ? seg.slice(0, m.index) + ' ' + seg.slice(m.index + m[0].length) : seg).replace(/\bof\b/gi, ''))
-    const hit = findFood(name)
+    const hit = findFood(name, wide || (!!m && !/^an?$/i.test(m[1])))
     let amount = 1
     if (m) {
       const raw = m[1].toLowerCase()
@@ -218,10 +222,11 @@ function parseFood(text: string) {
     }
     leftover += hit.leftover
     const { food } = hit
-    const perUnit = !unit ? food.piece : UNIT_G[unit] === -1 ? food.cup : UNIT_G[unit]
+    const perUnit = !unit ? food.piece : UNIT_G[unit] === -1 ? food.cup : UNIT_G[unit] === -2 ? food.can : UNIT_G[unit]
     const k = (amount * perUnit) / 100
     items.push({ name: cap(name), qty, known: true, kcal: food.kcal * k, p: food.p * k, c: food.c * k, f: food.f * k,
-      ...(/water$/.test(food.name) && { water: Math.round(k * 100) }) })
+      ...(hit.via && { via: hit.via }),
+      ...(/^(?:mineral |tap |sparkling )?water$/.test(food.name) && { water: Math.round(k * 100) }) })
   }
   const clean: FoodItem[] = items.map(({ noKcal, ...i }) => ({
     ...i, kcal: Math.round(noKcal ? i.p * 4 + i.c * 4 + i.f * 9 : i.kcal), p: r1(i.p), c: r1(i.c), f: r1(i.f),
@@ -412,14 +417,16 @@ export function parse(input: string, now: number, force?: Kind): Parsed | null {
   const onDay = (day: Day) => (day === today ? '' : `, ${relDay(day, today)}`)
 
   const asFood = (): Parsed => {
-    const f = parseFood(w.rest || body)
+    const f = parseFood(w.rest || body, true)
     const t = sumMacros(f.items)
+    const via = f.items.flatMap((i) => i.via ?? [])
     const missing = f.items.filter((i) => !i.known).map((i) => i.name)
     const stamp = past()
     return {
       draft: { ...stamp, kind: 'food', items: f.items },
       summary: `${t.kcal} kcal, ${Math.round(t.p)} g protein${onDay(stamp.day)}`,
       warning: missing.length ? `No data for ${missing.join(', ')}. Add macros, like “600kcal 35p”.` : undefined,
+      info: via.length ? `Matched to ${via.join(' and ')}` : undefined,
     }
   }
   const asWorkout = (): Parsed => {
@@ -467,8 +474,9 @@ export function parse(input: string, now: number, force?: Kind): Parsed | null {
   const futureDay = (w.day ?? today) > today
   if (!futureDay) {
     const f = parseFood(w.rest || body)
-    if (f.quantified && f.known) return asFood()
     const work = parseWorkout(w.rest || body)
+    // "dips 20kg" is a set, even though the USDA list has dips.
+    if (f.quantified && f.known && (!work || f.items.some((i) => i.known && !i.via))) return asFood()
     if (work && !future && (work.measured || work.extra === 0)) return asWorkout()
     if (!future && f.known && f.known === f.items.length && f.leftover === 0) return asFood()
   }

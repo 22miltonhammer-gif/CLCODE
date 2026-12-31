@@ -62,6 +62,7 @@ export function Omnibar({ entries, input, text, setText, onLog, onFocus }: {
             </button>
             <span className="min-w-0 truncate px-1.5 text-[14px] text-soft">{parsed.summary}</span>
           </div>
+          {parsed.info && <p className="truncate px-3 pb-2 text-[13px] leading-4 text-mute">{parsed.info}</p>}
           {parsed.warning && (
             <p className="flex items-start gap-1.5 px-3 pb-2 text-[13px] leading-4 text-soft">
               <TriangleAlert size={14} className="mt-px shrink-0 text-hot-text" /> {parsed.warning}

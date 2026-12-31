@@ -41,7 +41,10 @@ export function EntrySheet({ entry, today, onClose, onDelete }: {
           <tbody>
             {[...entry.items, { name: 'Total', qty: '', known: true, ...sumMacros(entry.items) }].map((i, k, all) => (
               <tr key={k} className={k === all.length - 1 ? 'font-semibold' : 'border-b border-line'}>
-                <td className="py-2 pl-5">{i.name} <span className="text-mute">{i.known ? i.qty : 'no data'}</span></td>
+                <td className="py-2 pl-5">
+                  {i.name} <span className="text-mute">{i.known ? i.qty : 'no data'}</span>
+                  {'via' in i && i.via && <span className="block text-[13px] leading-4 text-mute">{i.via}</span>}
+                </td>
                 {[i.kcal, i.p, i.c].map((v, n) => <td key={n} className="text-right">{Math.round(v)}</td>)}
                 <td className="pr-5 text-right">{Math.round(i.f)}</td>
               </tr>

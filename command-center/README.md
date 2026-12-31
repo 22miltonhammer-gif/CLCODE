@@ -32,6 +32,6 @@ swipe it left to delete.
 ## Good to know
 
 - Days and times are Central European (CET/CEST), wherever the phone is.
-- Macros come from a table of common foods in `src/lib/foods.ts`, with typical values. Unknown foods are flagged and count as zero until you add macros.
+- Macros come from a table of common foods in `src/lib/foods.ts`, with typical values. Anything not in it is looked up in about 7,000 foods from the USDA National Nutrient Database SR 28 (public domain, built by `scripts/usda.mjs`), and the app shows which one it matched. Unknown foods are flagged and count as zero until you add macros.
 - Data is in IndexedDB on one device. There is no account or sync, so export a backup from Settings now and then.
 - `scripts/icons.mjs` regenerates the icons and launch image.
