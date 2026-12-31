@@ -220,7 +220,8 @@ function parseFood(text: string) {
     const { food } = hit
     const perUnit = !unit ? food.piece : UNIT_G[unit] === -1 ? food.cup : UNIT_G[unit]
     const k = (amount * perUnit) / 100
-    items.push({ name: cap(name), qty, known: true, kcal: food.kcal * k, p: food.p * k, c: food.c * k, f: food.f * k })
+    items.push({ name: cap(name), qty, known: true, kcal: food.kcal * k, p: food.p * k, c: food.c * k, f: food.f * k,
+      ...(/water$/.test(food.name) && { water: Math.round(k * 100) }) })
   }
   const clean: FoodItem[] = items.map(({ noKcal, ...i }) => ({
     ...i, kcal: Math.round(noKcal ? i.p * 4 + i.c * 4 + i.f * 9 : i.kcal), p: r1(i.p), c: r1(i.c), f: r1(i.f),
@@ -314,7 +315,20 @@ const METRIC_RE: [MetricName, RegExp][] = [
   ['steps', /^(\d+(?:[.,]\d+)?)\s*(k)?\s*steps$/i],
   ['bodyfat', new RegExp(`^(?:body ?fat|bf)${N}%?$`, 'i')],
 ]
+const WATER_BEFORE = /^(\d+(?:[.,]\d+)?|an?)\s*(ml|cl|dl|l|lit(?:er|re)s?|glass(?:es)?|bottles?|cups?)\s+(?:of\s+)?water$/i
+const WATER_AFTER = /^water[:\s]+(\d+(?:[.,]\d+)?)\s*(ml|cl|dl|l|lit(?:er|re)s?|glass(?:es)?|bottles?|cups?)?$/i
+function parseWater(text: string) {
+  const t = text.replace(/^(?:drank|drink|had)\s+/i, '')
+  const m = WATER_BEFORE.exec(t) ?? WATER_AFTER.exec(t)
+  if (!m) return null
+  const n = /^a/i.test(m[1]) ? 1 : num(m[1])
+  // "water 1.5" is litres, "water 500" is ml.
+  const ml = m[2] ? (/^c(?:up|ups)$/i.test(m[2]) ? 240 : UNIT_G[m[2].toLowerCase()]) : n <= 10 ? 1000 : 1
+  return { metric: 'water' as const, value: Math.round(n * ml) }
+}
 function parseMetric(text: string): { metric: MetricName; value: number } | null {
+  const water = parseWater(text)
+  if (water) return water
   for (const [metric, re] of METRIC_RE) {
     const m = re.exec(text)
     if (!m) continue
@@ -333,7 +347,7 @@ function parseMetric(text: string): { metric: MetricName; value: number } | null
 }
 export const metricValue = (metric: MetricName, value: number) => {
   const { digits, unit } = METRICS[metric]
-  return `${metric === 'steps' ? value.toLocaleString('en-GB') : value.toFixed(digits)}${unit && ' ' + unit}`
+  return `${metric === 'steps' || metric === 'water' ? value.toLocaleString('en-GB') : value.toFixed(digits)}${unit && ' ' + unit}`
 }
 
 /* ---------- routing ---------- */
@@ -362,6 +376,8 @@ export function parse(input: string, now: number, force?: Kind): Parsed | null {
     if (!re.test(text)) continue
     const stripped = text.replace(re, '')
     if (!stripped) break
+    // "drank 500ml water" is hydration, not a meal.
+    if (!force && k === 'food' && parseWater(stripped)) { body = stripped; break }
     if (!force || force === k) { body = stripped; kind = k }
     break
   }

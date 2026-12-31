@@ -52,14 +52,14 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
 
   return (
     <div className="absolute inset-0 z-20 flex flex-col justify-end">
-      <div ref={shade} onClick={close} className="absolute inset-0 bg-black/70 opacity-0 transition-opacity duration-300" />
+      <div ref={shade} onClick={close} className="absolute inset-0 bg-bg/80 opacity-0 transition-opacity duration-300" />
       <div ref={panel} role="dialog" aria-modal aria-label={title} tabIndex={-1} style={{ transform: 'translateY(100%)' }}
-        className="relative flex max-h-[88%] flex-col border-t border-edge bg-raised outline-none">
+        className="relative flex max-h-[88%] flex-col overflow-hidden rounded-t-[24px] border-t border-line bg-card outline-none">
         <header onPointerDown={down} onPointerMove={drag} onPointerUp={up} onPointerCancel={up}
-          className="relative flex h-14 shrink-0 touch-none items-center justify-between border-b border-line pl-4 pr-1">
-          <span aria-hidden className="absolute left-1/2 top-1.5 h-[3px] w-9 -translate-x-1/2 bg-edge" />
-          <h2 className="text-[17px] font-semibold">{title}</h2>
-          <button onClick={close} aria-label="Close" className="press grid size-11 place-items-center text-soft"><X size={20} /></button>
+          className="relative flex h-16 shrink-0 touch-none items-center justify-between pl-5 pr-3 pt-2">
+          <span aria-hidden className="absolute left-1/2 top-1.5 h-1 w-9 -translate-x-1/2 rounded-full bg-fill" />
+          <h2 className="text-[22px] font-bold tracking-tight">{title}</h2>
+          <button onClick={close} aria-label="Close" className="press grid size-11 place-items-center rounded-full bg-line text-soft"><X size={20} /></button>
         </header>
         <div className="min-h-0 overflow-y-auto overscroll-contain pb-[max(16px,env(safe-area-inset-bottom))]">{children}</div>
       </div>

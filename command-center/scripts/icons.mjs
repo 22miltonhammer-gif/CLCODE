@@ -7,14 +7,14 @@ const mark = (s) => {
   const heights = [0.16, 0.24, 0.2, 0.3, 0.52, 0.12, 0.12]
   const bar = 0.045, step = 0.09, x0 = 0.5 - (step * 6 + bar) / 2
   return heights.map((h, i) => {
-    const color = i === 4 ? '#ffb020' : i < 4 ? '#ffffff' : '#4a4f57'
+    const color = i === 4 ? '#ff5500' : i < 4 ? '#ffffff' : '#5a5a5e'
     return `<rect x="${(x0 + i * step) * s}" y="${(0.74 - h) * s}" width="${bar * s}" height="${h * s}" fill="${color}"/>`
   }).join('')
 }
 const b = await chromium.launch()
 const shoot = async (w, h, svg, path) => {
   const p = await b.newPage({ viewport: { width: w, height: h } })
-  await p.setContent(`<body style="margin:0;background:#000"><svg style="display:block" width="${w}" height="${h}">${svg}</svg>`)
+  await p.setContent(`<body style="margin:0;background:#121212"><svg style="display:block" width="${w}" height="${h}">${svg}</svg>`)
   await p.screenshot({ path }); await p.close()
 }
 for (const [s, n] of [[180, 'apple-touch-icon'], [192, 'icon-192'], [512, 'icon-512']])

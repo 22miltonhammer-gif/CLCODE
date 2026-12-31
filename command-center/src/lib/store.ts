@@ -6,8 +6,8 @@ import { DEFAULT_TARGETS, METRICS, type Draft, type Entry, type Targets } from '
  * Everything lives in memory; IndexedDB is written behind it, one record per change.
  * Reads never wait, and a year of logging doesn't make a write slower.
  */
-type State = { ready: boolean; entries: Entry[]; targets: Targets; error: string | null }
-let state: State = { ready: false, entries: [], targets: DEFAULT_TARGETS, error: null }
+type State = { ready: boolean; entries: Entry[]; targets: Targets; name: string; error: string | null }
+let state: State = { ready: false, entries: [], targets: DEFAULT_TARGETS, name: '', error: null }
 const listeners = new Set<() => void>()
 
 function set(next: Partial<State>) {
@@ -67,11 +67,12 @@ export async function load() {
   try {
     db = await open()
     const tx = db.transaction(['entries', 'settings'])
-    const [entries, targets] = await Promise.all([
+    const [entries, targets, name] = await Promise.all([
       read(tx.objectStore('entries').getAll()),
       read(tx.objectStore('settings').get('targets')),
+      read(tx.objectStore('settings').get('name')),
     ])
-    set({ ready: true, entries, targets: isTargets(targets) ? targets : DEFAULT_TARGETS })
+    set({ ready: true, entries, targets: readTargets(targets, DEFAULT_TARGETS), name: isStr(name) ? name : '' })
     void navigator.storage?.persist?.()
   } catch {
     set({ ready: true, error: UNSAVED })
@@ -99,8 +100,12 @@ export function setTargets(targets: Targets) {
   set({ targets })
   void write((_, s) => s.put(targets, 'targets'))
 }
+export function setName(name: string) {
+  set({ name })
+  void write((_, s) => s.put(name, 'name'))
+}
 export function eraseAll() {
-  set({ entries: [], targets: DEFAULT_TARGETS })
+  set({ entries: [], targets: DEFAULT_TARGETS, name: '' })
   void write((e, s) => { e.clear(); s.clear() })
 }
 
@@ -108,15 +113,19 @@ export function eraseAll() {
 
 const APP = 'command-2027'
 export const backup = () =>
-  JSON.stringify({ app: APP, version: 1, exported: new Date().toISOString(), targets: state.targets, entries: state.entries }, null, 1)
+  JSON.stringify({ app: APP, version: 1, exported: new Date().toISOString(), name: state.name, targets: state.targets, entries: state.entries }, null, 1)
 
 const isNum = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n) && n >= 0
 const isStr = (s: unknown): s is string => typeof s === 'string'
 const opt = (v: unknown, check: (v: unknown) => boolean) => v === undefined || check(v)
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null
 
-const isTargets = (t: unknown): t is Targets =>
-  isObj(t) && (['kcal', 'p', 'c', 'f'] as const).every((k) => isNum(t[k]) && (t[k] as number) > 0)
+/** Fills gaps from `base`, so backups from before a target existed still load. */
+function readTargets(t: unknown, base: Targets): Targets {
+  const out = { ...base }
+  if (isObj(t)) for (const k of Object.keys(out) as (keyof Targets)[]) if (isNum(t[k]) && t[k] > 0) out[k] = t[k]
+  return out
+}
 
 export function isEntry(e: unknown): e is Entry {
   if (!isObj(e) || !isStr(e.id) || !e.id || !isStr(e.text) || !isNum(e.created) || e.created > 8.64e15 ||
@@ -125,7 +134,7 @@ export function isEntry(e: unknown): e is Entry {
     case 'food':
       return Array.isArray(e.items) && e.items.every((i) =>
         isObj(i) && isStr(i.name) && isStr(i.qty) && typeof i.known === 'boolean' &&
-        [i.kcal, i.p, i.c, i.f].every(isNum))
+        [i.kcal, i.p, i.c, i.f].every(isNum) && opt(i.water, isNum))
     case 'workout':
       return isStr(e.activity) && [e.minutes, e.km, e.sets, e.reps, e.load].every((v) => opt(v, isNum))
     case 'event': return isStr(e.title) && opt(e.end, isTime)
@@ -151,8 +160,9 @@ export function restore(json: string): { added: number; updated: number; skipped
     merged.set(e.id, e)
   }
   const added = merged.size - state.entries.length
-  const targets = isTargets(data.targets) ? data.targets : state.targets
-  set({ entries: [...merged.values()], targets })
-  void write((s, t) => { good.forEach((e) => s.put(e)); t.put(targets, 'targets') })
+  const targets = readTargets(data.targets, state.targets)
+  const name = isStr(data.name) && data.name ? data.name.slice(0, 24) : state.name
+  set({ entries: [...merged.values()], targets, name })
+  void write((s, t) => { good.forEach((e) => s.put(e)); t.put(targets, 'targets'); t.put(name, 'name') })
   return { added, updated, skipped: data.entries.length - good.length }
 }

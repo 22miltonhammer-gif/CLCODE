@@ -1,4 +1,5 @@
 import { memo } from 'react'
+import { ListChecks } from 'lucide-react'
 import { EntryRow } from '../ui/EntryRow'
 import { Empty, Section } from '../ui/kit'
 import { SwipeRow } from '../ui/SwipeRow'
@@ -8,28 +9,29 @@ import { queue } from '../lib/stats'
 import { put } from '../lib/store'
 import { dayOf, relDay, zoned, type Day } from '../lib/time'
 import type { Entry, Task } from '../lib/types'
+import { Bento } from './Bento'
 import type { ViewProps } from './shared'
 
-const PRI = { 1: 'border-amber text-amber', 2: 'border-edge text-soft', 3: 'border-line text-mute' }
+const PRI = { 1: 'bg-hot/20 text-hot-text', 2: 'bg-line text-fg', 3: 'bg-transparent text-mute' }
 
 function TaskRow({ task, today, onOpen, onDelete }: { task: Task; today: Day; onOpen: () => void; onDelete: () => void }) {
   const done = !!task.doneAt
   const late = task.hasDue && !done && task.day < today
   return (
     <SwipeRow onDelete={onDelete}>
-      <div className="flex min-h-12 items-stretch">
+      <div className="flex min-h-[52px] items-stretch">
         <button role="checkbox" aria-checked={done} aria-label={task.title}
           onClick={() => { tick(12); put({ ...task, doneAt: done ? undefined : Date.now() }) }}
           className="press grid w-12 shrink-0 place-items-center">
-          <svg width="22" height="22" viewBox="0 0 22 22" fill="none" className={done ? 'text-emerald' : 'text-mute'}>
-            <rect x="1" y="1" width="20" height="20" stroke="currentColor" strokeWidth="1.5" />
-            {done && <path d="M5.5 11.5 9.5 15.5 16.5 7" pathLength="1" className="draw" stroke="currentColor" strokeWidth="2.5" />}
+          <svg width="26" height="26" viewBox="0 0 26 26" fill="none">
+            <rect x="1" y="1" width="24" height="24" rx="8" fill={done ? '#ff5500' : 'none'} stroke={done ? '#ff5500' : '#7c7c82'} strokeWidth="2" />
+            {done && <path d="M7.5 13.5 11.5 17.5 18.5 9" pathLength="1" className="draw" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />}
           </svg>
         </button>
-        <button onClick={onOpen} className="press-row min-w-0 flex-1 py-1.5 text-left">
-          <span className={`block font-medium leading-[19px] ${done ? 'text-mute line-through' : ''}`}>{task.title}</span>
+        <button onClick={onOpen} className="min-w-0 flex-1 py-2 text-left">
+          <span className={`block font-semibold leading-5 ${done ? 'text-mute line-through' : ''}`}>{task.title}</span>
           {task.hasDue && !done && (
-            <span className={`block text-[13px] leading-[17px] ${late ? 'text-amber' : 'text-mute'}`}>
+            <span className={`block text-[13px] leading-[17px] ${late ? 'text-hot-text' : 'text-mute'}`}>
               {late ? 'Overdue, ' : 'Due '}{late ? relDay(task.day, today).toLowerCase() : 'today'}{task.time ? ` ${task.time}` : ''}
             </span>
           )}
@@ -37,7 +39,7 @@ function TaskRow({ task, today, onOpen, onDelete }: { task: Task; today: Day; on
         {!done && (
           <button aria-label={`Priority ${task.pri}. Change`} className="press grid w-12 shrink-0 place-items-center"
             onClick={() => { tick(); put({ ...task, pri: ((task.pri % 3) + 1) as 1 | 2 | 3 }) }}>
-            <span className={`num grid size-6 place-items-center border text-[12px] ${PRI[task.pri]}`}>{task.pri}</span>
+            <span className={`grid size-7 place-items-center rounded-full text-[13px] font-bold ${PRI[task.pri]}`}>{task.pri}</span>
           </button>
         )}
       </div>
@@ -58,18 +60,39 @@ function timeline(entries: Entry[], today: Day) {
   return rows.sort((a, b) => b.ts - a.ts || b.entry.created - a.entry.created)
 }
 
-export const Execute = memo(function Execute({ entries, today, latest, onOpen, onDelete }: ViewProps) {
+/** The one solid block of colour on the screen: how much of today's queue is done. */
+function QueueCard({ open, done }: { open: number; done: number }) {
+  const total = open + done
+  return (
+    <div className="mb-2 rounded-[16px] bg-gradient-to-br from-[#ff5500] to-[#d94400] p-4 text-white">
+      <div className="flex items-center justify-between">
+        <h2 className="flex items-center gap-2 text-[20px] font-bold leading-6 tracking-tight"><ListChecks size={20} strokeWidth={2.5} /> Priority queue</h2>
+        <p className="display text-[42px] leading-[36px]">{done}<span className="text-[26px] text-white/85"> / {total}</span></p>
+      </div>
+      <div className="mt-3.5 flex gap-1" aria-hidden>
+        {Array.from({ length: Math.min(total, 12) || 1 }, (_, i) => (
+          <i key={i} className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${i < Math.round((done / (total || 1)) * Math.min(total, 12)) ? 'bg-white' : 'bg-black/25'}`} />
+        ))}
+      </div>
+    </div>
+  )
+}
+
+export const Execute = memo(function Execute(props: ViewProps) {
+  const { entries, today, latest, onOpen, onDelete } = props
   const { open, done } = queue(entries, today)
   const rows = timeline(entries, today)
   return (
     <>
-      <Section title="Priority queue" aside={open.length + done.length > 0 && `${done.length}/${open.length + done.length} done`}>
+      <Bento {...props} />
+      <section className="mt-2.5">
+        <QueueCard open={open.length} done={done.length} />
         {[...open, ...done].map((t) => (
           <TaskRow key={t.id} task={t} today={today} onOpen={() => onOpen(t)} onDelete={() => onDelete(t)} />
         ))}
         {!open.length && !done.length && <Empty>Nothing queued. Type “todo” and a task below.</Empty>}
-      </Section>
-      <Section title="Today’s log" aside={rows.length > 0 && rows.length}>
+      </section>
+      <Section title="Today’s log" aside={rows.length > 0 && `${rows.length} ${rows.length === 1 ? 'entry' : 'entries'}`}>
         {rows.map(({ entry, ts, note }) => (
           <EntryRow key={entry.id} entry={entry} today={today} time={zoned(ts).time} note={note} land={entry.id === latest}
             onOpen={() => onOpen(entry)} onDelete={() => onDelete(entry)} />

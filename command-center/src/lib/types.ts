@@ -1,10 +1,11 @@
 import type { Day } from './time'
 
 export type Kind = 'food' | 'workout' | 'event' | 'task' | 'metric' | 'note'
-export type MetricName = 'weight' | 'hrv' | 'rhr' | 'sleep' | 'steps' | 'bodyfat'
+export type MetricName = 'weight' | 'hrv' | 'rhr' | 'sleep' | 'steps' | 'bodyfat' | 'water'
 export type Macros = { kcal: number; p: number; c: number; f: number }
 /** `known: false` means nothing in the food table matched, so it counts as zero. */
-export type FoodItem = Macros & { name: string; qty: string; known: boolean }
+/** `water` is ml, for water logged as part of a meal. */
+export type FoodItem = Macros & { name: string; qty: string; known: boolean; water?: number }
 
 type Base = {
   id: string
@@ -33,8 +34,9 @@ export type Entry = Food | Workout | Event | Task | Metric | Note
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never
 export type Draft = DistributiveOmit<Entry, 'id' | 'created'>
 
-export type Targets = Macros
-export const DEFAULT_TARGETS: Targets = { kcal: 2600, p: 120, c: 360, f: 75 }
+/** Daily macros, water in ml and sleep in hours; training sessions are per week. */
+export type Targets = Macros & { water: number; sleep: number; sessions: number }
+export const DEFAULT_TARGETS: Targets = { kcal: 2600, p: 120, c: 360, f: 75, water: 2500, sleep: 8, sessions: 4 }
 
 export const METRICS: Record<MetricName, { label: string; unit: string; digits: number }> = {
   weight: { label: 'Weight', unit: 'kg', digits: 1 },
@@ -42,5 +44,6 @@ export const METRICS: Record<MetricName, { label: string; unit: string; digits: 
   rhr: { label: 'Resting HR', unit: 'bpm', digits: 0 },
   sleep: { label: 'Sleep', unit: 'h', digits: 1 },
   steps: { label: 'Steps', unit: '', digits: 0 },
+  water: { label: 'Water', unit: 'ml', digits: 0 },
   bodyfat: { label: 'Body fat', unit: '%', digits: 1 },
 }

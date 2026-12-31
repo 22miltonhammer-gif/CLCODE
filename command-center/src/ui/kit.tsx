@@ -4,13 +4,13 @@ import { metricValue, sumMacros, workoutSummary } from '../lib/parse'
 import { relDay, type Day } from '../lib/time'
 import { METRICS, type Entry, type Kind } from '../lib/types'
 
-export const KIND: Record<Kind, { label: string; Icon: LucideIcon; color: string }> = {
-  food: { label: 'Food', Icon: Utensils, color: 'text-emerald' },
-  workout: { label: 'Workout', Icon: Dumbbell, color: 'text-amber' },
-  event: { label: 'Event', Icon: CalendarClock, color: 'text-ice' },
-  task: { label: 'Task', Icon: ListChecks, color: 'text-fg' },
-  metric: { label: 'Body', Icon: HeartPulse, color: 'text-ice' },
-  note: { label: 'Note', Icon: NotebookPen, color: 'text-mute' },
+export const KIND: Record<Kind, { label: string; Icon: LucideIcon }> = {
+  food: { label: 'Food', Icon: Utensils },
+  workout: { label: 'Workout', Icon: Dumbbell },
+  event: { label: 'Event', Icon: CalendarClock },
+  task: { label: 'Task', Icon: ListChecks },
+  metric: { label: 'Body', Icon: HeartPulse },
+  note: { label: 'Note', Icon: NotebookPen },
 }
 
 export function describe(e: Entry, today: Day): { title: string; detail: string } {
@@ -32,10 +32,25 @@ export function describe(e: Entry, today: Day): { title: string; detail: string 
 
 export function Section({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {
   return (
-    <section className="border-b border-line">
-      <header className="flex min-h-9 items-center justify-between px-3 pt-1">
-        <h2 className="text-[13px] font-semibold text-soft">{title}</h2>
-        {aside && <div className="text-[13px] tabular-nums text-mute">{aside}</div>}
+    <section className="mt-6">
+      <header className="mb-2.5 flex items-baseline justify-between">
+        <h2 className="text-[20px] font-bold leading-6 tracking-tight">{title}</h2>
+        {aside && <div className="text-[13px] text-mute">{aside}</div>}
+      </header>
+      {children}
+    </section>
+  )
+}
+
+export function Card({ title, Icon, aside, className = '', children }: {
+  title: string; Icon?: LucideIcon; aside?: ReactNode; className?: string; children: ReactNode
+}) {
+  return (
+    <section className={`card min-w-0 p-3 ${className}`}>
+      <header className="flex items-center gap-1.5 text-[13px] leading-4">
+        {Icon && <Icon size={14} strokeWidth={2.25} className="shrink-0 text-hot-text" aria-hidden />}
+        <h3 className="truncate font-semibold">{title}</h3>
+        {aside && <span className="ml-auto shrink-0 text-mute">{aside}</span>}
       </header>
       {children}
     </section>
@@ -43,20 +58,42 @@ export function Section({ title, aside, children }: { title: string; aside?: Rea
 }
 
 export const Empty = ({ children }: { children: ReactNode }) => (
-  <p className="px-3 pb-4 pt-1 text-[14px] text-mute">{children}</p>
+  <p className="card px-4 py-4 text-[14px] text-mute">{children}</p>
 )
+
+export function Ring({ share, size, width, children }: { share: number; size: number; width: number; children?: ReactNode }) {
+  const r = (size - width) / 2
+  const len = 2 * Math.PI * r
+  return (
+    <div className="relative grid place-items-center" style={{ width: size, height: size }}>
+      <svg width={size} height={size} fill="none" strokeWidth={width} className="absolute inset-0 -rotate-90" aria-hidden>
+        <defs>
+          <linearGradient id="ember" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#ffb27a" /><stop offset=".45" stopColor="#ff5500" /></linearGradient>
+        </defs>
+        <circle cx={size / 2} cy={size / 2} r={r} stroke="#3a2418" />
+        {share > 0 && (
+          <circle cx={size / 2} cy={size / 2} r={r} stroke="url(#ember)" strokeLinecap="round" strokeDasharray={len}
+            strokeDashoffset={len * (1 - Math.min(1, share))} className="transition-[stroke-dashoffset] duration-500" />
+        )}
+      </svg>
+      <div className="relative text-center">{children}</div>
+    </div>
+  )
+}
 
 export function Segmented<T extends string>({ value, options, onChange, label }: {
   value: T; options: readonly T[]; onChange: (v: T) => void; label: string
 }) {
   return (
-    <div role="group" aria-label={label} className="flex">
+    <div role="group" aria-label={label} className="card flex p-[3px]">
       {options.map((o) => (
         <button key={o} aria-pressed={o === value} onClick={() => onChange(o)}
-          className={`press h-11 min-w-14 border-b-2 px-3 text-[14px] font-semibold ${o === value ? 'border-ice text-fg' : 'border-transparent text-mute'}`}>
+          className={`press h-11 min-w-16 rounded-[12px] px-3 text-[15px] font-semibold ${o === value ? 'bg-hot text-black' : 'text-mute'}`}>
           {o}
         </button>
       ))}
     </div>
   )
 }
+
+export const iconButton = 'press card grid size-11 shrink-0 place-items-center text-soft disabled:text-fill'

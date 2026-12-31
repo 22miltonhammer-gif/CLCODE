@@ -1,5 +1,5 @@
 import type { Day } from '../lib/time'
-import type { Entry, Targets } from '../lib/types'
+import type { Draft, Entry, Targets } from '../lib/types'
 
 export type ViewProps = {
   entries: Entry[]; targets: Targets; today: Day
@@ -7,4 +7,8 @@ export type ViewProps = {
   latest: string | null
   onOpen: (e: Entry) => void
   onDelete: (e: Entry) => void
+  onLog: (d: Draft) => void
+  /** Puts text in the input and opens the keyboard. */
+  onType: (text: string) => void
+  onTab: (i: number) => void
 }

@@ -6,16 +6,18 @@ import { SwipeRow } from './SwipeRow'
 export function EntryRow({ entry, today, time, land, note, onOpen, onDelete }: {
   entry: Entry; today: Day; time: string; land?: boolean; note?: string; onOpen: () => void; onDelete: () => void
 }) {
-  const { Icon, color, label } = KIND[entry.kind]
+  const { Icon, label } = KIND[entry.kind]
   const { title, detail } = describe(entry, today)
   return (
     <SwipeRow onDelete={onDelete}>
-      <button onClick={onOpen} className={`press-row flex min-h-12 w-full items-center gap-2.5 px-3 py-1.5 text-left ${land ? 'land' : ''}`}>
-        <span className="num w-10 shrink-0 text-[12px] text-mute">{time}</span>
-        <Icon size={16} className={`shrink-0 ${color}`} aria-label={label} />
+      <button onClick={onOpen} className={`press-row flex min-h-[62px] w-full items-center gap-3 px-3 py-2 text-left ${land ? 'land' : ''}`}>
+        <span className="w-10 shrink-0 text-[14px] font-semibold text-soft">{time}</span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate font-medium">{title}</span>
-          {(note ?? detail) && <span className="block truncate text-[13px] leading-[17px] text-mute">{note ?? detail}</span>}
+          <span className="block truncate font-semibold">{title}</span>
+          {(note ?? detail) && <span className="block truncate text-[13px] leading-[18px] text-mute">{note ?? detail}</span>}
+        </span>
+        <span className="flex h-6 shrink-0 items-center gap-1 rounded-full bg-hot/15 px-2 text-[12px] font-semibold text-hot-text">
+          <Icon size={12} strokeWidth={2.5} aria-hidden /> {label}
         </span>
       </button>
     </SwipeRow>

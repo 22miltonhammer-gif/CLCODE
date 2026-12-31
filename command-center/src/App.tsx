@@ -9,14 +9,14 @@ import { useKeyboard, useToday } from './ui/hooks'
 import { KIND } from './ui/kit'
 import { Omnibar } from './ui/Omnibar'
 import { SettingsSheet } from './ui/SettingsSheet'
-import { StatusBar } from './ui/StatusBar'
+import { Header } from './ui/Header'
 import { Agenda } from './views/Agenda'
 import { Execute } from './views/Execute'
 import { Fuel } from './views/Fuel'
 import { Matrix } from './views/Matrix'
 
 const TABS = [
-  { label: 'Execute', Icon: ListTodo, View: Execute },
+  { label: 'Today', Icon: ListTodo, View: Execute },
   { label: 'Nutrition', Icon: Utensils, View: Fuel },
   { label: 'Agenda', Icon: CalendarDays, View: Agenda },
   { label: 'Matrix', Icon: ChartNoAxesColumn, View: Matrix },
@@ -24,10 +24,11 @@ const TABS = [
 type Toast = { id: number; text: string; undo: () => void }
 
 export function App() {
-  const { ready, entries, targets, error } = useStore()
+  const { ready, entries, targets, name, error } = useStore()
   const today = useToday()
   const keyboard = useKeyboard()
   const [tab, setTab] = useState(0)
+  const [text, setText] = useState('')
   const [openId, setOpenId] = useState<string | null>(null)
   const [settings, setSettings] = useState(false)
   const [latest, setLatest] = useState<string | null>(null)
@@ -49,19 +50,19 @@ export function App() {
     marker.current!.style.transform = `translateX(${at * 100}%)`
     setTab(Math.max(0, Math.min(TABS.length - 1, Math.round(at))))
   }
-  const go = (i: number) => {
-    tick()
+  const go = useCallback((i: number) => {
     const el = pager.current!
-    if (i === tab) el.children[i].scrollTo({ top: 0, behavior: 'smooth' })
+    if (i === Math.round(el.scrollLeft / el.clientWidth)) el.children[i].scrollTo({ top: 0, behavior: 'smooth' })
     else el.scrollTo({ left: i * el.clientWidth, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
-  }
+  }, [])
+  const onType = useCallback((t: string) => { setText(t); input.current?.focus() }, [])
 
-  const onLog = (draft: Draft) => {
+  const onLog = useCallback((draft: Draft) => {
     const entry = add(draft)
     setLatest(entry.id)
     const when = entry.day === today ? '' : ` for ${relDay(entry.day, today).replace(/^[TY]/, (c) => c.toLowerCase())}`
     setToast({ id: Date.now(), text: `${KIND[entry.kind].label} logged${when}`, undo: () => remove(entry.id) })
-  }
+  }, [today])
   const onDelete = useCallback((entry: Entry) => {
     remove(entry.id)
     setOpenId(null)
@@ -77,41 +78,46 @@ export function App() {
     <div className="app">
       <div className="flex min-h-0 flex-1 flex-col" inert={covered}>
         {!keyboard && (
-          <StatusBar entries={entries} targets={targets} today={today} onRing={() => go(1)} onSettings={() => { tick(); setSettings(true) }} />
+          <Header name={name} onSettings={() => { tick(); setSettings(true) }} />
         )}
-        {error && <p role="alert" className="shrink-0 border-b border-amber bg-raised px-3 py-2 text-[14px] text-amber">{error}</p>}
+        {error && <p role="alert" className="mx-4 mb-2 shrink-0 rounded-[16px] bg-hot px-4 py-3 text-[14px] font-semibold text-black">{error}</p>}
         <main ref={pager} onScroll={onScroll} className="pager min-h-0 flex-1">
           {TABS.map(({ label, View }, i) => (
             <div key={label} role="tabpanel" aria-label={label} inert={i !== tab}>
-              <View entries={entries} targets={targets} today={today} latest={latest} onOpen={onOpen} onDelete={onDelete} />
+              <View entries={entries} targets={targets} today={today} latest={latest} onOpen={onOpen} onDelete={onDelete}
+                onLog={onLog} onType={onType} onTab={go} />
             </div>
           ))}
         </main>
-        <div className="relative shrink-0">
+        <div className="relative shrink-0 pb-1.5 pt-2">
           {toast && (
-            <div key={toast.id} role="status" className="absolute inset-x-0 bottom-full overflow-hidden">
-              <div className="rise flex h-11 items-center justify-between border-t border-edge bg-raised pl-3">
+            <div key={toast.id} role="status" className="absolute inset-x-3 bottom-full">
+              <div className="rise flex h-12 items-center justify-between rounded-[16px] border border-fill bg-line pl-4 shadow-[0_8px_24px_rgba(0,0,0,.5)]">
                 <span className="text-[14px]">{toast.text}</span>
-                <button onClick={() => { tick(); toast.undo(); setToast(null) }} className="press h-11 px-4 text-[14px] font-semibold text-ice">Undo</button>
+                <button onClick={() => { tick(); toast.undo(); setToast(null) }} className="press h-11 px-4 text-[15px] font-bold text-hot-text">Undo</button>
               </div>
             </div>
           )}
-          <Omnibar entries={entries} input={input} onLog={onLog} onFocus={() => setToast(null)} />
+          <Omnibar entries={entries} input={input} text={text} setText={setText} onLog={onLog} onFocus={() => setToast(null)} />
         </div>
         {!keyboard && (
-          <nav role="tablist" aria-label="Views" className="relative flex shrink-0 border-t border-line bg-black pb-[env(safe-area-inset-bottom)]">
-            <span ref={marker} aria-hidden className="absolute -top-px left-0 h-0.5 w-1/4 bg-fg" style={{ transform: `translateX(${tab * 100}%)` }} />
+          <nav role="tablist" aria-label="Views" className="relative flex shrink-0 px-3 pb-[env(safe-area-inset-bottom)]">
+            <span ref={marker} aria-hidden className="absolute left-3 top-1 flex w-[calc((100%-24px)/4)] justify-center" style={{ transform: `translateX(${tab * 100}%)` }}>
+              <span className="h-[30px] w-14 rounded-full bg-hot" />
+            </span>
             {TABS.map(({ label, Icon }, i) => (
-              <button key={label} role="tab" aria-selected={i === tab} onClick={() => go(i)}
-                className={`press flex h-[52px] flex-1 flex-col items-center justify-center gap-0.5 text-[12px] leading-4 ${i === tab ? 'text-fg' : 'text-mute'}`}>
-                <Icon size={20} strokeWidth={i === tab ? 2.25 : 1.75} /> {label}
+              <button key={label} role="tab" aria-selected={i === tab} onClick={() => { tick(); go(i) }}
+                className={`press relative flex h-[54px] flex-1 flex-col items-center pt-1 text-[12px] leading-4 ${i === tab ? 'font-semibold text-fg' : 'text-mute'}`}>
+                <span className={`grid h-[30px] place-items-center ${i === tab ? 'text-black' : ''}`}>
+                <Icon size={20} strokeWidth={i === tab ? 2.5 : 2} /></span>
+                <span className="mt-0.5">{label}</span>
               </button>
             ))}
           </nav>
         )}
       </div>
       {opened && <EntrySheet key={opened.id} entry={opened} today={today} onClose={() => setOpenId(null)} onDelete={() => onDelete(opened)} />}
-      {settings && <SettingsSheet targets={targets} count={entries.length} onClose={() => setSettings(false)} />}
+      {settings && <SettingsSheet targets={targets} name={name} count={entries.length} onClose={() => setSettings(false)} />}
     </div>
   )
 }

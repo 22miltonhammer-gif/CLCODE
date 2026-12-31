@@ -44,7 +44,7 @@ describe('examples from the brief', () => {
 
 describe('routing', () => {
   const cases: [string, string][] = [
-    ['banana', 'food'], ['1/2 avocado', 'food'], ['1,5l water', 'food'], ['lasagna 600kcal 35p 60c 22f', 'food'],
+    ['banana', 'food'], ['1/2 avocado', 'food'], ['1,5l water', 'metric'], ['drank 2 glasses water', 'metric'], ['water 500ml', 'metric'], ['lasagna 600kcal 35p 60c 22f', 'food'],
     ['200g chicken 150g rice', 'food'], ['2 eggs at 8am', 'food'], ['1.5 cups oats', 'food'], ['had 2 eggs yesterday', 'food'],
     ['buy milk', 'task'], ['call mom tomorrow', 'task'], ['review 2 contracts', 'task'],
     ['lunch with Anna tomorrow 12:30', 'event'], ['gym at 18:00', 'event'], ['run tomorrow 7am', 'event'],
@@ -108,6 +108,10 @@ describe('details', () => {
     expect(d('sleep 7h30').value).toBe(7.5)
     expect(d('10,400 steps').value).toBe(10400)
     expect(d('10k steps').value).toBe(10000)
+    expect(d('1,5l water')).toMatchObject({ metric: 'water', value: 1500 })
+    expect(d('drank 2 glasses water').value).toBe(500)
+    expect(d('water 750').value).toBe(750)
+    expect(d('200g chicken, 500ml water').items[1].water).toBe(500)
     expect(d('weight 78kg yesterday').day).toBe('2026-12-30')
   })
   it('respects a category picked by hand', () => {

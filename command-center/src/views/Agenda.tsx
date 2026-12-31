@@ -1,6 +1,6 @@
 import { memo, useState } from 'react'
 import { ChevronLeft, ChevronRight, Flag } from 'lucide-react'
-import { Empty, Segmented } from '../ui/kit'
+import { Empty, iconButton, Segmented } from '../ui/kit'
 import { SwipeRow } from '../ui/SwipeRow'
 import { addDays, MONTHS, relDay, shortDate, startOfWeek, WEEKDAYS, zoned, type Day } from '../lib/time'
 import type { Event, Task } from '../lib/types'
@@ -29,8 +29,8 @@ export const Agenda = memo(function Agenda({ entries, today, latest, onOpen, onD
   const group = (list: Item[]) => {
     const days = [...new Set(list.map((e) => e.day))]
     return days.map((d) => (
-      <section key={d}>
-        <h3 className={`border-t border-line bg-raised px-3 py-1 text-[13px] font-semibold ${d === today ? 'text-amber' : 'text-soft'}`}>
+      <section key={d} className="mt-4">
+        <h3 className={`mb-2 text-[17px] font-bold ${d === today ? 'text-hot-text' : ''}`}>
           {relDay(d, today)}{Math.abs(Date.parse(d) - Date.parse(today)) <= 864e5 && <span className="font-normal text-mute"> {shortDate(d)}</span>}
         </h3>
         {list.filter((e) => e.day === d).map((e) => {
@@ -39,14 +39,14 @@ export const Agenda = memo(function Agenda({ entries, today, latest, onOpen, onD
           return (
             <SwipeRow key={e.id} onDelete={() => onDelete(e)}>
               <button onClick={() => onOpen(e)}
-                className={`press-row flex min-h-12 w-full items-center gap-3 px-3 py-1.5 text-left ${e.id === latest ? 'land' : ''}`}>
-                <span className={`num w-11 shrink-0 text-[13px] leading-4 ${over ? 'text-mute' : ''}`}>
-                  {e.time ?? <span className="font-sans text-mute">All day</span>}
-                  {'end' in e && e.end && <span className="block text-[11px] text-mute">{e.end}</span>}
+                className={`press-row flex min-h-[62px] w-full items-center gap-3 px-3 py-1.5 text-left ${e.id === latest ? 'land' : ''}`}>
+                <span className={`w-11 shrink-0 font-bold leading-[18px] ${over ? 'text-mute' : ''}`}>
+                  {e.time ?? <span className="text-[13px] font-medium text-mute">All day</span>}
+                  {'end' in e && e.end && <span className="block text-[12px] font-medium text-mute">{e.end}</span>}
                 </span>
-                <span className={`h-7 w-0.5 shrink-0 ${over ? 'bg-edge' : flag ? 'bg-amber' : 'bg-ice'}`} />
-                <span className={`min-w-0 flex-1 truncate font-medium ${over ? 'text-mute' : ''}`}>{e.title}</span>
-                {flag && <span className="flex shrink-0 items-center gap-1 text-[13px] text-mute"><Flag size={13} className="text-amber" />{e.kind === 'task' ? 'Task due' : 'Deadline'}</span>}
+                <span className={`h-9 w-1 shrink-0 rounded-full ${over ? 'bg-fill' : 'bg-hot'}`} />
+                <span className={`min-w-0 flex-1 truncate font-semibold ${over ? 'text-mute' : ''}`}>{e.title}</span>
+                {flag && <span className="flex h-6 shrink-0 items-center gap-1 rounded-full bg-hot/15 px-2 text-[12px] font-semibold text-hot-text"><Flag size={12} strokeWidth={2.5} />{e.kind === 'task' ? 'Task due' : 'Deadline'}</span>}
               </button>
             </SwipeRow>
           )
@@ -55,41 +55,39 @@ export const Agenda = memo(function Agenda({ entries, today, latest, onOpen, onD
     ))
   }
 
-  const arrow = 'press grid size-11 place-items-center text-soft'
   return (
     <>
-      <div className="flex items-center border-b border-line">
+      <div className="flex items-center gap-1.5">
         <Segmented label="Range" value={mode} options={['Day', 'Week']} onChange={setMode} />
-        <span className="ml-auto text-[14px] text-soft">{MONTHS[+start.slice(5, 7) - 1]} {start.slice(0, 4)}</span>
-        {picked && <button onClick={() => setPicked(null)} className="press h-11 px-3 text-[14px] font-semibold text-ice">Today</button>}
-        <button className={arrow} aria-label="Previous week" onClick={() => pick(addDays(day, -7))}><ChevronLeft size={20} /></button>
-        <button className={arrow} aria-label="Next week" onClick={() => pick(addDays(day, 7))}><ChevronRight size={20} /></button>
+        <span className="ml-auto text-[14px] font-semibold">{MONTHS[+start.slice(5, 7) - 1]} {start.slice(0, 4)}</span>
+        {picked && <button onClick={() => setPicked(null)} className="press h-11 min-w-11 px-1 text-[14px] font-semibold text-hot-text">Today</button>}
+        <button className={iconButton} aria-label="Previous week" onClick={() => pick(addDays(day, -7))}><ChevronLeft size={20} /></button>
+        <button className={iconButton} aria-label="Next week" onClick={() => pick(addDays(day, 7))}><ChevronRight size={20} /></button>
       </div>
-      <div className="grid grid-cols-7 border-b border-line">
+      <div className="card mt-2.5 grid grid-cols-7 p-1">
         {week.map((d, i) => {
           const n = items.filter((e) => e.day === d).length
           const on = d === day && (mode === 'Day' || picked)
           return (
             <button key={d} onClick={() => { pick(d); setMode('Day') }} aria-pressed={!!on} aria-label={`${WEEKDAYS[i]} ${shortDate(d)}, ${n} scheduled`}
-              className={`press flex h-[58px] flex-col items-center justify-center ${on ? 'bg-fg text-black' : d === today ? 'text-amber' : 'text-soft'}`}>
+              className={`press flex h-[62px] flex-col items-center justify-center rounded-[12px] ${on ? 'bg-hot text-black' : d === today ? 'text-hot-text' : 'text-soft'}`}>
               <span className="text-[12px] leading-4">{WEEKDAYS[i]}</span>
-              <span className="num text-[15px] font-semibold leading-5">{+d.slice(8)}</span>
-              <span className="mt-0.5 flex h-[3px] gap-0.5">
-                {Array.from({ length: Math.min(n, 4) }, (_, k) => <i key={k} className={`h-[3px] w-1.5 ${on ? 'bg-black' : 'bg-ice'}`} />)}
+              <span className="text-[17px] font-bold leading-5">{+d.slice(8)}</span>
+              <span className="mt-0.5 flex h-1 gap-0.5">
+                {Array.from({ length: Math.min(n, 4) }, (_, k) => <i key={k} className={`h-1 w-1 rounded-full ${on ? 'bg-black' : 'bg-hot'}`} />)}
               </span>
             </button>
           )
         })}
       </div>
       {inView.length ? group(inView)
-        : <div className="pt-2"><Empty>Nothing scheduled {mode === 'Day' ? `for ${relDay(day, today).replace(/^T/, 't')}` : 'this week'}. Try “meeting tomorrow at 14:00”.</Empty></div>}
+        : <div className="pt-4"><Empty>Nothing scheduled {mode === 'Day' ? `for ${relDay(day, today).replace(/^T/, 't')}` : 'this week'}. Try “meeting tomorrow at 14:00”.</Empty></div>}
       {later.length > 0 && (
         <>
-          <h2 className="border-t border-line px-3 pb-1.5 pt-3 text-[13px] font-semibold text-soft">Later</h2>
+          <h2 className="mt-6 text-[20px] font-bold tracking-tight">Later</h2>
           {group(later)}
         </>
       )}
-      <div className="border-t border-line" />
     </>
   )
 })

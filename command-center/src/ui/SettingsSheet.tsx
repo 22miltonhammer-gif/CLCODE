@@ -1,12 +1,13 @@
 import { useRef, useState } from 'react'
 import { Download, Upload } from 'lucide-react'
-import { backup, eraseAll, restore, setTargets } from '../lib/store'
+import { backup, eraseAll, restore, setName, setTargets } from '../lib/store'
 import { dayOf } from '../lib/time'
 import type { Targets } from '../lib/types'
 import { Sheet } from './Sheet'
 
 const FIELDS: [keyof Targets, string, string][] = [
   ['p', 'Protein', 'g'], ['c', 'Carbs', 'g'], ['f', 'Fat', 'g'], ['kcal', 'Calories', 'kcal'],
+  ['water', 'Water', 'ml'], ['sleep', 'Sleep', 'h'], ['sessions', 'Training', '/wk'],
 ]
 
 async function exportBackup() {
@@ -27,7 +28,7 @@ async function exportBackup() {
   return 'Backup exported.'
 }
 
-export function SettingsSheet({ targets, count, onClose }: { targets: Targets; count: number; onClose: () => void }) {
+export function SettingsSheet({ targets, name, count, onClose }: { targets: Targets; name: string; count: number; onClose: () => void }) {
   const file = useRef<HTMLInputElement>(null)
   const [message, setMessage] = useState('')
   const [confirming, setConfirming] = useState(false)
@@ -41,45 +42,52 @@ export function SettingsSheet({ targets, count, onClose }: { targets: Targets; c
       setMessage((e as Error).message)
     }
   }
-  const button = 'press flex h-12 flex-1 items-center justify-center gap-2 border border-edge font-semibold'
+  const button = 'press flex h-12 flex-1 items-center justify-center gap-2 rounded-[14px] bg-line font-semibold'
   return (
     <Sheet title="Settings" onClose={onClose}>
-      <h3 className="px-4 pt-3 text-[13px] font-semibold text-soft">Daily targets</h3>
-      <div className="mt-1 grid grid-cols-2 gap-px border-y border-line bg-line">
+      <label className="mx-5 mt-1 flex h-[52px] items-center gap-3 rounded-[16px] border border-line bg-bg px-4">
+        <span className="font-medium">Your name</span>
+        <input key={name} defaultValue={name} maxLength={24} placeholder="Command" enterKeyHint="done" autoComplete="off" autoCorrect="off"
+          onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }}
+          onBlur={(e) => { if (e.target.value.trim() !== name) setName(e.target.value.trim()) }}
+          className="h-11 min-w-0 flex-1 bg-transparent text-right text-[17px] font-semibold outline-none placeholder:text-mute" />
+      </label>
+      <h3 className="px-5 pt-5 text-[17px] font-bold">Targets</h3>
+      <div className="mx-5 mt-2 grid grid-cols-2 gap-2">
         {FIELDS.map(([key, label, unit]) => (
-          <label key={key} className="flex h-[52px] items-center gap-1 bg-raised px-4">
+          <label key={key} className="flex h-[52px] items-center gap-1 rounded-[14px] border border-line bg-bg px-3 last:col-span-2">
             <span className="flex-1 text-[15px]">{label}</span>
-            <input key={targets[key]} defaultValue={targets[key]} inputMode="numeric" enterKeyHint="done"
+            <input key={targets[key]} defaultValue={targets[key]} inputMode="decimal" enterKeyHint="done"
               onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }}
               onBlur={(e) => {
-                const v = Math.round(+e.target.value.replace(',', '.'))
+                const v = Math.round(+e.target.value.replace(',', '.') * 10) / 10
                 if (v > 0 && v < 20000) setTargets({ ...targets, [key]: v })
                 else e.target.value = String(targets[key])
               }}
-              className="num h-11 w-16 bg-transparent text-right text-[16px] outline-none focus:text-ice" />
+              className="h-11 w-14 bg-transparent text-right text-[17px] font-bold outline-none focus:text-hot-text" />
             <span className="w-7 text-[13px] text-mute">{unit}</span>
           </label>
         ))}
       </div>
-      <h3 className="px-4 pt-4 text-[13px] font-semibold text-soft">Backup</h3>
-      <p className="px-4 text-[14px] text-mute">
+      <h3 className="px-5 pt-5 text-[17px] font-bold">Backup</h3>
+      <p className="px-5 text-[14px] text-mute">
         {count.toLocaleString('en-GB')} entries, stored only on this device. Importing merges, so nothing here is lost.
       </p>
-      <div className="mt-2 flex gap-2 px-4">
+      <div className="mt-2 flex gap-2 px-5">
         <button className={button} onClick={async () => setMessage(await exportBackup())}><Download size={17} /> Export JSON</button>
         <button className={button} onClick={() => file.current!.click()}><Upload size={17} /> Import JSON</button>
         <input ref={file} type="file" accept="application/json,.json" className="hidden" aria-label="Backup file"
           onChange={(e) => { void importFile(e.target.files?.[0]); e.target.value = '' }} />
       </div>
-      <p role="status" className="min-h-6 px-4 pt-1.5 text-[14px] text-soft">{message}</p>
-      <div className="mt-1 border-t border-line px-4 pt-3">
+      <p role="status" className="min-h-6 px-5 pt-1.5 text-[14px] text-soft">{message}</p>
+      <div className="mt-1 px-5">
         <button onClick={() => {
           if (!confirming) return setConfirming(true)
           eraseAll()
           setConfirming(false)
           setMessage('Everything on this device was erased.')
         }} onBlur={() => setConfirming(false)}
-          className={`press h-12 w-full border font-semibold ${confirming ? 'border-danger bg-danger text-black' : 'border-edge text-danger'}`}>
+          className={`press h-12 w-full rounded-[14px] font-semibold ${confirming ? 'bg-danger text-white' : 'text-[#ff8a80]'}`}>
           {confirming ? `Tap again to erase all ${count.toLocaleString('en-GB')} entries` : 'Erase everything'}
         </button>
       </div>

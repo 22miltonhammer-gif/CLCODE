@@ -2,28 +2,25 @@ import { memo, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Line } from '../ui/Charts'
 import { EntryRow } from '../ui/EntryRow'
-import { Empty, Section } from '../ui/kit'
+import { Empty, iconButton, Ring, Section } from '../ui/kit'
 import { metricValue } from '../lib/parse'
 import { mealsOn, series, statsFor } from '../lib/stats'
 import { addDays, diffDays, relDay } from '../lib/time'
 import { METRICS, type MetricName } from '../lib/types'
 import type { ViewProps } from './shared'
 
-/** Ice while filling, emerald once there. Amber only when well past, not for a few grams over. */
-function Bar({ label, value, target, unit, floor }: { label: string; value: number; target: number; unit: string; floor?: boolean }) {
-  const share = value / target
-  const color = !floor && share > 1.15 ? 'bg-amber' : share >= 0.95 ? 'bg-emerald' : 'bg-ice'
+function Bar({ label, value, target, unit }: { label: string; value: number; target: number; unit: string }) {
   const left = Math.round(target - value)
   return (
-    <div className="border-t border-line px-3 py-2">
+    <div className="mt-3.5">
       <div className="flex items-baseline justify-between">
-        <span className="font-medium">{label}</span>
-        <span className="num text-[13px]">{Math.round(value)}<span className="text-mute"> / {target} {unit}</span></span>
+        <span className="font-semibold">{label}</span>
+        <span className="text-[13px] text-mute"><span className="text-[17px] font-bold text-fg">{Math.round(value)}</span> / {target} {unit}</span>
       </div>
-      <div role="progressbar" aria-label={label} aria-valuenow={Math.round(value)} aria-valuemin={0} aria-valuemax={target} className="mt-1.5 h-1.5 bg-line">
-        <div className={`bar h-full ${color}`} style={{ transform: `scaleX(${Math.min(1, share)})` }} />
+      <div role="progressbar" aria-label={label} aria-valuenow={Math.round(value)} aria-valuemin={0} aria-valuemax={target} className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-fill">
+        <div className="bar ember h-full rounded-full" style={{ transform: `translateX(${Math.min(1, value / target) * 100 - 100}%)` }} />
       </div>
-      <div className="mt-1 text-[13px] leading-4 text-mute">{left > 0 ? `${left} ${unit} to go` : left === 0 ? 'On target' : `${-left} ${unit} over`}</div>
+      <div className="mt-1 text-[13px] leading-4 text-mute">{left > 0 ? `${left} ${unit} to go` : left === 0 ? 'On target' : `Target reached, ${-left} ${unit} over`}</div>
     </div>
   )
 }
@@ -38,42 +35,49 @@ export const Fuel = memo(function Fuel({ entries, targets, today, latest, onOpen
   const weights = series(entries, 'weight').filter((w) => diffDays(today, w.day) < 60)
   const change = weights.length > 1 ? weights.at(-1)!.value - weights[0].value : 0
   const others = OTHERS.map((m) => ({ m, last: series(entries, m).at(-1) })).filter((o) => o.last)
-  const arrow = 'press grid size-11 place-items-center text-soft disabled:text-edge'
+  const kcalLeft = targets.kcal - macros.kcal
   return (
     <>
       <div className="flex items-center justify-between">
-        <button className={arrow} aria-label="Previous day" onClick={() => setBack(back + 1)}><ChevronLeft size={20} /></button>
-        <h2 className="text-[15px] font-semibold">{relDay(day, today)}</h2>
-        <button className={arrow} aria-label="Next day" disabled={!back} onClick={() => setBack(back - 1)}><ChevronRight size={20} /></button>
+        <button className={iconButton} aria-label="Previous day" onClick={() => setBack(back + 1)}><ChevronLeft size={20} /></button>
+        <h2 className="text-[20px] font-bold tracking-tight">{relDay(day, today)}</h2>
+        <button className={iconButton} aria-label="Next day" disabled={!back} onClick={() => setBack(back - 1)}><ChevronRight size={20} /></button>
       </div>
-      <Bar label="Protein" value={macros.p} target={targets.p} unit="g" floor />
-      <Bar label="Carbs" value={macros.c} target={targets.c} unit="g" />
-      <Bar label="Fat" value={macros.f} target={targets.f} unit="g" />
-      <Bar label="Calories" value={macros.kcal} target={targets.kcal} unit="kcal" />
-      <div className="border-t border-line" />
-      <Section title="Weigh-ins" aside={weights.length > 1 &&
+      <section className="card mt-2.5 p-4">
+        <div className="flex items-center gap-4">
+          <Ring share={macros.kcal / targets.kcal} size={124} width={13}>
+            <div className="display text-[40px] leading-9">{Math.round((macros.kcal / targets.kcal) * 100)}%</div>
+          </Ring>
+          <div>
+            <h3 className="font-semibold">Total calories</h3>
+            <p className="display text-[52px] leading-[50px]">{macros.kcal.toLocaleString('en-GB')}</p>
+            <p className="text-[13px] text-mute">of {targets.kcal.toLocaleString('en-GB')} kcal, {Math.abs(kcalLeft).toLocaleString('en-GB')} {kcalLeft >= 0 ? 'to go' : 'over'}</p>
+          </div>
+        </div>
+        <Bar label="Protein" value={macros.p} target={targets.p} unit="g" />
+        <Bar label="Carbs" value={macros.c} target={targets.c} unit="g" />
+        <Bar label="Fat" value={macros.f} target={targets.f} unit="g" />
+      </section>
+      <Section title="Weight" aside={weights.length > 1 &&
         `${change > 0 ? '+' : change < 0 ? '−' : ''}${Math.abs(change).toFixed(1)} kg since ${relDay(weights[0].day, today)}`}>
         {weights.length
-          ? <Line name="Weight" color="#8fd3ff" format={(v) => metricValue('weight', v)}
-              points={weights.map((w) => ({ label: relDay(w.day, today), value: w.value }))} />
+          ? <div className="card p-3"><Line name="Weight" format={(v) => metricValue('weight', v)}
+              points={weights.map((w) => ({ label: relDay(w.day, today), value: w.value }))} /></div>
           : <Empty>No weigh-ins in the last 60 days. Type “weight 78.2kg” to start the trend.</Empty>}
       </Section>
       {others.length > 0 && (
-        <Section title="Latest readings">
-          <dl>
+        <Section title="Body stats">
+          <div className="grid grid-cols-2 gap-2.5">
             {others.map(({ m, last }) => (
-              <button key={m} onClick={() => onOpen(last!)} className="press-row flex min-h-11 w-full items-center border-t border-line px-3 text-left">
-                <dt className="flex-1 font-medium">{METRICS[m].label}</dt>
-                <dd className="flex items-baseline gap-2">
-                  <span className="text-[13px] text-mute">{relDay(last!.day, today)}</span>
-                  <span className="num w-24 text-right text-[13px]">{metricValue(m, last!.value)}</span>
-                </dd>
+              <button key={m} onClick={() => onOpen(last!)} className="press card p-3 text-left">
+                <span className="flex justify-between text-[13px]"><b className="font-semibold">{METRICS[m].label}</b><span className="text-mute">{relDay(last!.day, today)}</span></span>
+                <span className="display mt-1 block text-[34px] leading-9">{metricValue(m, last!.value)}</span>
               </button>
             ))}
-          </dl>
+          </div>
         </Section>
       )}
-      <Section title="Meals" aside={meals.length > 0 && meals.length}>
+      <Section title="Meals" aside={meals.length > 0 && `${meals.length} logged`}>
         {meals.map((e) => (
           <EntryRow key={e.id} entry={e} today={today} time={e.time ?? ''} land={e.id === latest} onOpen={() => onOpen(e)} onDelete={() => onDelete(e)} />
         ))}

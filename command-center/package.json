@@ -16,7 +16,7 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@fontsource-variable/martian-mono": "^6.0.3",
+    "@fontsource-variable/inter": "^6.0.2",
     "@fontsource-variable/saira": "^6.0.2",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.12",

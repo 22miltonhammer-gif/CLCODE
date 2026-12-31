@@ -1,5 +1,13 @@
 @import 'tailwindcss';
 
+/* iPhones use their own SF Pro; Inter only downloads elsewhere. */
+@font-face {
+  font-family: 'Inter';
+  src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+/* Condensed cuts for headlines and big numbers. */
 @font-face {
   font-family: 'Saira';
   src: url('@fontsource-variable/saira/files/saira-latin-standard-normal.woff2') format('woff2');
@@ -7,29 +15,23 @@
   font-stretch: 50% 125%;
   font-display: block;
 }
-@font-face {
-  font-family: 'Martian Mono';
-  src: url('@fontsource-variable/martian-mono/files/martian-mono-latin-standard-normal.woff2') format('woff2');
-  font-weight: 100 800;
-  font-stretch: 75% 112.5%;
-  font-display: block;
-}
 
 @theme {
   --color-*: initial;
+  --color-bg: #121212;
+  --color-card: #1c1c1e;
+  --color-line: #2c2c2e;
+  --color-fill: #3a3a3c;
   --color-black: #000;
-  --color-raised: #0a0a0a;
-  --color-line: #1a1a1a;
-  --color-edge: #333840;
+  --color-white: #fff;
   --color-fg: #fff;
-  --color-soft: #c3c8d0;
-  --color-mute: #878e99;
-  --color-amber: #ffb020;
-  --color-emerald: #1fd28a;
-  --color-ice: #8fd3ff;
-  --color-danger: #ff5a4f;
-  --font-sans: 'Saira', system-ui, sans-serif;
-  --font-mono: 'Martian Mono', ui-monospace, monospace;
+  --color-soft: #d1d1d6;
+  --color-mute: #98989f;
+  --color-hot: #ff5500;
+  --color-hot-text: #ff6a1f;
+  --color-peach: #ffb27a;
+  --color-danger: #c8281e;
+  --font-sans: -apple-system, 'SF Pro Display', 'Inter', system-ui, sans-serif;
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
@@ -38,20 +40,21 @@
   html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
   body {
     font-family: var(--font-sans);
-    font-stretch: 92%;
     font-size: 15px;
     line-height: 20px;
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
     color: var(--color-fg);
-    background: #000;
+    background: var(--color-bg);
     -webkit-font-smoothing: antialiased;
     -webkit-text-size-adjust: 100%;
     user-select: none;
     -webkit-user-select: none;
     -webkit-touch-callout: none;
   }
-  input { user-select: text; -webkit-user-select: text; border-radius: 0; }
+  input { user-select: text; -webkit-user-select: text; appearance: none; }
   button { cursor: pointer; touch-action: manipulation; }
-  :focus-visible { outline: 2px solid var(--color-ice); outline-offset: -2px; }
+  :focus-visible { outline: 2px solid var(--color-peach); outline-offset: 2px; }
 }
 
 /* Fixed to the screen. --app-h and --app-y follow the visible area while the keyboard is up. */
@@ -74,12 +77,19 @@
   .app { height: var(--app-h, 100vh); }
 }
 
-.num {
-  font-family: var(--font-mono);
-  font-stretch: 75%;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.03em;
+.card {
+  background: var(--color-card);
+  border: 1px solid var(--color-line);
+  border-radius: 16px;
 }
+.display {
+  font-family: 'Saira', var(--font-sans);
+  font-stretch: 55%;
+  font-weight: 700;
+  letter-spacing: 0;
+  font-variant-numeric: proportional-nums;
+}
+.ember { background: linear-gradient(90deg, #ff5500, #ff7a2e 60%, #ffb27a); }
 
 .pager {
   display: flex;
@@ -93,6 +103,7 @@
   position: relative; /* keeps absolutely placed children inside the pane */
   flex: 0 0 100%;
   min-width: 0;
+  padding: 4px 16px 16px;
   scroll-snap-align: start;
   scroll-snap-stop: always;
   overflow: hidden auto;
@@ -106,13 +117,13 @@
 .press { transition: transform 180ms var(--ease-out), background-color 180ms, opacity 180ms; }
 .press:active { transform: scale(0.94); transition-duration: 40ms; }
 .press-row { transition: background-color 200ms; }
-.press-row:active { background-color: #101214; transition-duration: 0ms; }
+.press-row:active { background-color: #28282b; transition-duration: 0ms; }
 
-.bar { transform-origin: left; transition: transform 420ms var(--ease-out), background-color 200ms; }
+.bar { transform-origin: left; transition: transform 420ms var(--ease-out); }
 
-@keyframes land { from { background-color: #17232b; } }
+@keyframes land { from { background-color: #4a2410; } }
 .land { animation: land 900ms var(--ease-out); }
-@keyframes rise { from { transform: translateY(100%); } }
+@keyframes rise { from { transform: translateY(16px); opacity: 0; } }
 .rise { animation: rise 200ms var(--ease-out); }
 @keyframes draw { from { stroke-dashoffset: 1; } }
 .draw { stroke-dasharray: 1; animation: draw 160ms var(--ease-out); }
