@@ -1,7 +1,7 @@
 import { Beef, Check, Droplet, Dumbbell, Minus, Plus } from 'lucide-react'
 import { Card, Ring } from '../ui/kit'
 import { tick } from '../lib/haptics'
-import { dayPercent, goals, statsFor, weeks } from '../lib/stats'
+import { dayPercent, goals, logsToday, statsFor, weeks } from '../lib/stats'
 import { diffDays, weekday, YEAR, zoned } from '../lib/time'
 import type { Metric } from '../lib/types'
 import { useCountTo } from '../ui/hooks'
@@ -29,7 +29,7 @@ const Big = ({ value, unit }: { value: string; unit: string }) => (
 function DailyGoals({ entries, targets, today }: ViewProps) {
   const list = goals(entries, today, targets)
   const done = list.filter((g) => g.done).length
-  const percent = useCountTo(dayPercent(list))
+  const percent = useCountTo(dayPercent(list, logsToday(entries, today)))
   const name = FULL[weekday(today)]
   const index = diffDays(today, `${YEAR}-01-01`)
   return (

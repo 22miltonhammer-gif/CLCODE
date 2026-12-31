@@ -1,5 +1,5 @@
 import { sumMacros } from './parse'
-import { addDays, dayOf, startOfWeek, type Day } from './time'
+import { addDays, dayOf, startOfWeek, toEpoch, type Day } from './time'
 import type { Entry, Food, Macros, Metric, MetricName, Task, Targets } from './types'
 
 export type DayStats = {
@@ -125,9 +125,20 @@ export function goals(entries: Entry[], today: Day, t: Targets) {
   ]
 }
 
-/** How far the day is, 0 to 100. Every goal weighs the same; 100 only when all are done. */
-export function dayPercent(list: { share: number; done: boolean }[]) {
+/** Things logged today, of any kind and for any date. */
+export function logsToday(entries: Entry[], today: Day) {
+  const from = toEpoch(today, '00:00')
+  const to = toEpoch(addDays(today, 1), '00:00')
+  return entries.filter((e) => e.created >= from && e.created < to).length
+}
+
+/**
+ * How far the day is, 0 to 100. The four goals weigh the same, and every log closes 5% of
+ * whatever is left, so anything logged counts. 100 only when all goals are done.
+ */
+export function dayPercent(list: { share: number; done: boolean }[], logs: number) {
   if (list.every((g) => g.done)) return 100
-  const pct = (list.reduce((a, g) => a + g.share, 0) / list.length) * 100
+  const left = 1 - list.reduce((a, g) => a + g.share, 0) / list.length
+  const pct = (1 - left * 0.95 ** logs) * 100
   return pct > 0 ? Math.min(99, Math.max(1, Math.round(pct))) : 0
 }
