@@ -1,15 +1,36 @@
-import { screenReport } from '../lib/screen'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Download, Upload } from 'lucide-react'
+import { screenReport } from '../lib/screen'
 import { backup, eraseAll, restore, setName, setTargets } from '../lib/store'
 import { dayOf } from '../lib/time'
 import type { Targets } from '../lib/types'
+import { checkUpdate, restart, signIn, type UpdateState } from '../lib/update'
 import { Sheet } from './Sheet'
 
 const FIELDS: [keyof Targets, string, string][] = [
   ['p', 'Protein', 'g'], ['c', 'Carbs', 'g'], ['f', 'Fat', 'g'], ['kcal', 'Calories', 'kcal'],
   ['water', 'Water', 'ml'], ['sessions', 'Training', '/wk'],
 ]
+
+const UPDATE: Record<UpdateState, string> = {
+  checking: 'Checking for updates…', current: 'Up to date', ready: 'Update ready. Tap to restart',
+  signin: 'Updates are blocked. Tap to sign in to Netlify', offline: 'Offline, can’t check for updates',
+  failed: 'The update didn’t load. Tap to try again',
+}
+
+function Version() {
+  const [state, setState] = useState<UpdateState>('checking')
+  const check = () => { setState('checking'); void checkUpdate().then(setState) }
+  useEffect(check, [])
+  const act = state === 'ready' || state === 'signin'
+  return (
+    <div className="px-5 text-center text-[13px] text-mute">
+      <button disabled={state === 'checking'} onClick={state === 'ready' ? restart : state === 'signin' ? signIn : check}
+        className={`press h-11 w-full rounded-[14px] text-[15px] font-semibold ${act ? 'bg-hot text-black' : 'text-soft'}`}>{UPDATE[state]}</button>
+      <p className="pt-1">Version {__BUILD__}<br />{screenReport()}</p>
+    </div>
+  )
+}
 
 async function exportBackup() {
   const name = `command-backup-${dayOf(Date.now())}.json`
@@ -92,7 +113,7 @@ export function SettingsSheet({ targets, name, count, onClose }: { targets: Targ
           {confirming ? `Tap again to erase all ${count.toLocaleString('en-GB')} entries` : 'Erase everything'}
         </button>
       </div>
-      <p className="px-5 pt-1 text-center text-[13px] text-mute">Version {__BUILD__}<br />{screenReport()}</p>
+      <Version />
     </Sheet>
   )
 }

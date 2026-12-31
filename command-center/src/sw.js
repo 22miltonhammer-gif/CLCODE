@@ -25,6 +25,12 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const { request } = e
   if (request.method !== 'GET' || new URL(request.url).origin !== location.origin) return
+  // Only the app's own address comes from the cache. Netlify's login pages must reach the network.
+  const { pathname, search } = new URL(request.url)
+  if (request.mode === 'navigate' && (pathname !== '/' || search)) {
+    e.respondWith(fetch(request).catch(() => caches.match('/', { ignoreVary: true })))
+    return
+  }
   const key = request.mode === 'navigate' ? '/' : request
   e.respondWith(
     caches
