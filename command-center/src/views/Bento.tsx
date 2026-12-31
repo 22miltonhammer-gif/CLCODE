@@ -1,9 +1,10 @@
 import { Beef, Check, Droplet, Dumbbell, Minus, Plus } from 'lucide-react'
 import { Card, Ring } from '../ui/kit'
 import { tick } from '../lib/haptics'
-import { goals, statsFor, weeks } from '../lib/stats'
+import { dayPercent, goals, statsFor, weeks } from '../lib/stats'
 import { diffDays, weekday, YEAR, zoned } from '../lib/time'
 import type { Metric } from '../lib/types'
+import { useCountTo } from '../ui/hooks'
 import type { ViewProps } from './shared'
 
 const FULL = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
@@ -28,6 +29,7 @@ const Big = ({ value, unit }: { value: string; unit: string }) => (
 function DailyGoals({ entries, targets, today }: ViewProps) {
   const list = goals(entries, today, targets)
   const done = list.filter((g) => g.done).length
+  const percent = useCountTo(dayPercent(list))
   const name = FULL[weekday(today)]
   const index = diffDays(today, `${YEAR}-01-01`)
   return (
@@ -36,13 +38,15 @@ function DailyGoals({ entries, targets, today }: ViewProps) {
         <h2 className="display whitespace-nowrap text-[42px] uppercase leading-[39px]">
           {done === list.length ? <>{name}<br />is won</> : <>Make {name}<br />count</>}
         </h2>
-        <div className="display text-[42px] leading-[39px] text-hot">{Math.round((done / list.length) * 100)}%</div>
+        <div className="display text-[42px] leading-[39px] text-hot">{percent}%</div>
       </div>
       <p className="-mt-6 text-right text-[13px] text-mute">{done} of {list.length} daily goals</p>
       <ul className="mt-4 grid grid-cols-4 gap-1.5">
         {list.map((g) => (
           <li key={g.label}>
-            <div className={`h-1.5 rounded-full ${g.done ? 'ember' : 'bg-fill'}`} />
+            <div className="h-1.5 overflow-hidden rounded-full bg-fill" role="progressbar" aria-label={g.label} aria-valuenow={Math.round(g.share * 100)}>
+              <div className="ember h-full origin-left rounded-full transition-[width] duration-700 ease-out" style={{ width: `${g.share * 100}%` }} />
+            </div>
             <div className={`mt-1.5 flex items-center gap-0.5 text-[12px] leading-4 ${g.done ? 'font-semibold' : 'text-mute'}`}>
               {g.label}{g.done && <Check size={11} strokeWidth={3.5} className="text-hot-text" aria-label="done" />}
             </div>

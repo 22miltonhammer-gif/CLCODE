@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { dayOf } from '../lib/time'
 
 /** Re-renders on each wall-clock second, and at once when the app returns to the front. */
@@ -91,4 +91,26 @@ export function useKeyboard() {
     return () => { vv.removeEventListener('resize', f); vv.removeEventListener('scroll', f) }
   }, [])
   return open
+}
+
+/** Counts from the last shown number to the new one, in step with the goal bars. */
+export function useCountTo(target: number, ms = 700) {
+  const [shown, setShown] = useState(target)
+  const now = useRef(target)
+  useEffect(() => {
+    const from = now.current
+    if (from === target) return
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+    const start = performance.now()
+    let id = 0
+    const step = (t: number) => {
+      const k = still ? 1 : Math.max(0, Math.min(1, (t - start) / ms))
+      now.current = Math.round(from + (target - from) * (1 - (1 - k) ** 3))
+      setShown(now.current)
+      if (k < 1) id = requestAnimationFrame(step)
+    }
+    id = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(id)
+  }, [target, ms])
+  return shown
 }

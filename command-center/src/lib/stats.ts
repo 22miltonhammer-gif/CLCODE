@@ -113,10 +113,21 @@ export function goals(entries: Entry[], today: Day, t: Targets) {
   const s = statsFor(entries, today)
   const q = queue(entries, today)
   const sessions = weeks(entries, today, 1)[0].sessions
+  const part = (label: string, have: number, goal: number) => {
+    const share = goal > 0 ? Math.max(0, Math.min(1, have / goal)) : 1
+    return { label, share, done: share >= 1 }
+  }
   return [
-    { label: 'Water', done: s.water >= t.water },
-    { label: 'Protein', done: s.macros.p >= t.p },
-    { label: 'Training', done: s.workouts > 0 || sessions >= t.sessions },
-    { label: 'Tasks', done: q.done.length > 0 && !q.open.length },
+    part('Water', s.water, t.water),
+    part('Protein', s.macros.p, t.p),
+    part('Training', s.workouts > 0 || sessions >= t.sessions ? 1 : 0, 1),
+    part('Tasks', q.done.length, q.done.length + q.open.length || 1),
   ]
+}
+
+/** How far the day is, 0 to 100. Every goal weighs the same; 100 only when all are done. */
+export function dayPercent(list: { share: number; done: boolean }[]) {
+  if (list.every((g) => g.done)) return 100
+  const pct = (list.reduce((a, g) => a + g.share, 0) / list.length) * 100
+  return pct > 0 ? Math.min(99, Math.max(1, Math.round(pct))) : 0
 }
