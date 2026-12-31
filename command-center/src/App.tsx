@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { CalendarDays, ChartNoAxesColumn, ListTodo, Utensils } from 'lucide-react'
 import { tick } from './lib/haptics'
 import { add, put, remove, useStore } from './lib/store'
 import { relDay } from './lib/time'
@@ -9,6 +8,7 @@ import { useKeyboard, useToday } from './ui/hooks'
 import { KIND } from './ui/kit'
 import { Omnibar } from './ui/Omnibar'
 import { SettingsSheet } from './ui/SettingsSheet'
+import { TabBar, type TabBarHandle } from './ui/TabBar'
 import { Header } from './ui/Header'
 import { Agenda } from './views/Agenda'
 import { Execute } from './views/Execute'
@@ -16,11 +16,12 @@ import { Fuel } from './views/Fuel'
 import { Matrix } from './views/Matrix'
 
 const TABS = [
-  { label: 'Today', Icon: ListTodo, View: Execute },
-  { label: 'Nutrition', Icon: Utensils, View: Fuel },
-  { label: 'Agenda', Icon: CalendarDays, View: Agenda },
-  { label: 'Matrix', Icon: ChartNoAxesColumn, View: Matrix },
+  { label: 'Today', View: Execute },
+  { label: 'Nutrition', View: Fuel },
+  { label: 'Agenda', View: Agenda },
+  { label: 'Matrix', View: Matrix },
 ]
+const LABELS = TABS.map((t) => t.label)
 type Toast = { id: number; text: string; undo: () => void }
 
 export function App() {
@@ -28,13 +29,16 @@ export function App() {
   const today = useToday()
   const keyboard = useKeyboard()
   const [tab, setTab] = useState(0)
+  // The page that takes input. It trails `tab`, because switching it mid-swipe drops frames.
+  const [live, setLive] = useState(0)
   const [text, setText] = useState('')
   const [openId, setOpenId] = useState<string | null>(null)
   const [settings, setSettings] = useState(false)
   const [latest, setLatest] = useState<string | null>(null)
   const [toast, setToast] = useState<Toast | null>(null)
   const pager = useRef<HTMLElement>(null)
-  const marker = useRef<HTMLSpanElement>(null)
+  const bar = useRef<TabBarHandle>(null)
+  const jump = useRef<number | null>(null)
   const input = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -43,22 +47,31 @@ export function App() {
     return () => clearTimeout(id)
   }, [toast])
 
-  // The tab marker follows the finger, so it is moved outside React.
+  useEffect(() => {
+    const id = setTimeout(() => setLive(tab), 160)
+    return () => clearTimeout(id)
+  }, [tab])
+
   const onScroll = () => {
     const el = pager.current!
     const at = el.scrollLeft / el.clientWidth
-    if (marker.current) {
-      // The lens stretches between tabs like a droplet and settles round on arrival.
-      const pull = Math.abs(at - Math.round(at)) * 2
-      marker.current.style.transform = `translateX(${at * 100}%)`
-      ;(marker.current.firstElementChild as HTMLElement).style.transform = pull > 0.01 ? `scale(${1 + pull * 0.22}, ${1 - pull * 0.12})` : ''
-    }
+    // A tap has already sent the lens on its way; its page jump must not cut that short.
+    if (jump.current !== null && Math.abs(at - jump.current) < 0.01) return
+    jump.current = null
+    bar.current?.follow(at)
     setTab(Math.max(0, Math.min(TABS.length - 1, Math.round(at))))
   }
+  // Pages switch at once, like Apple's own tab bar, while the lens glides over.
   const go = useCallback((i: number) => {
     const el = pager.current!
-    if (i === Math.round(el.scrollLeft / el.clientWidth)) el.children[i].scrollTo({ top: 0, behavior: 'smooth' })
-    else el.scrollTo({ left: i * el.clientWidth, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+    if (i === Math.round(el.scrollLeft / el.clientWidth)) {
+      el.children[i].scrollTo({ top: 0, behavior: 'smooth' })
+      return
+    }
+    jump.current = i
+    bar.current?.spring(i)
+    setTab(i)
+    el.scrollTo({ left: i * el.clientWidth, behavior: 'instant' })
   }, [])
   const onType = useCallback((t: string) => { setText(t); input.current?.focus() }, [])
 
@@ -88,7 +101,7 @@ export function App() {
         {error && <p role="alert" className="mx-4 mb-2 shrink-0 rounded-[16px] bg-hot px-4 py-3 text-[14px] font-semibold text-black">{error}</p>}
         <main ref={pager} onScroll={onScroll} className="pager min-h-0 flex-1">
           {TABS.map(({ label, View }, i) => (
-            <div key={label} role="tabpanel" aria-label={label} inert={i !== tab}>
+            <div key={label} role="tabpanel" aria-label={label} inert={i !== live}>
               <View entries={entries} targets={targets} today={today} latest={latest} onOpen={onOpen} onDelete={onDelete}
                 onLog={onLog} onType={onType} onTab={go} />
             </div>
@@ -108,17 +121,7 @@ export function App() {
             <Omnibar entries={entries} input={input} text={text} setText={setText} onLog={onLog} onFocus={() => setToast(null)} />
           </div>
           {!keyboard && (
-            <nav role="tablist" aria-label="Views" className="glass relative mx-3 mt-2 flex rounded-full p-1">
-              <span ref={marker} aria-hidden className="absolute inset-y-1 left-1 w-[calc((100%-8px)/4)]" style={{ transform: `translateX(${tab * 100}%)` }}>
-                <span className="lens block h-full rounded-full" />
-              </span>
-              {TABS.map(({ label, Icon }, i) => (
-                <button key={label} role="tab" aria-selected={i === tab} onClick={() => { tick(); go(i) }}
-                  className={`press relative flex h-[54px] flex-1 flex-col items-center justify-center gap-0.5 text-[12px] font-semibold leading-4 ${i === tab ? 'text-black' : 'text-fg'}`}>
-                  <Icon size={21} strokeWidth={i === tab ? 2.5 : 2} /> {label}
-                </button>
-              ))}
-            </nav>
+            <TabBar ref={bar} labels={LABELS} tab={tab} onPick={go} />
           )}
         </div>
       </div>
