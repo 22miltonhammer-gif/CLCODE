@@ -1,0 +1,37 @@
+# Command 2027
+
+A life dashboard for iPhone 13 with one input for everything: food, training, tasks, events and body stats.
+It installs to the Home Screen, works offline and keeps all data on the device.
+
+```bash
+npm install
+npm run dev      # http://localhost:5173, also on your local network
+npm test         # parser and date tests
+npm run build    # type-check and build to dist/
+npm run deploy   # build and publish with the Netlify CLI (asks you to log in the first time)
+```
+
+To deploy from Git instead, set the Netlify **base directory** to `command-center`. `netlify.toml` covers the rest.
+
+**Install:** open the site in Safari, tap Share, then Add to Home Screen. The installed app and Safari keep separate
+data, so install first and log there.
+
+## What you can type
+
+| Type | Example |
+| --- | --- |
+| Food | `300ml milk, 2 eggs, 30g whey`, `1/2 avocado`, `lasagna 600kcal 35p 60c 22f` |
+| Workout | `leg workout 50m`, `5k run 22m`, `squat 3x12 5kg` |
+| Event | `meeting tomorrow at 14:00`, `return flight jan 8 10am`, `sync monday 14:00-15:30` |
+| Task | `todo update crm client fields`, `todo send invoice by friday p1` |
+| Body | `weight 78.2kg`, `hrv 84`, `sleep 7h30`, `10400 steps` |
+
+The tag above the input shows how the line was read. Tap it to pick another category. Tap any entry to edit it, or
+swipe it left to delete.
+
+## Good to know
+
+- Days and times are Central European (CET/CEST), wherever the phone is.
+- Macros come from a table of common foods in `src/lib/foods.ts`, with typical values. Unknown foods are flagged and count as zero until you add macros.
+- Data is in IndexedDB on one device. There is no account or sync, so export a backup from Settings now and then.
+- `scripts/icons.mjs` regenerates the icons and launch image.

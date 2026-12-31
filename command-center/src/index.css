@@ -1,0 +1,122 @@
+@import 'tailwindcss';
+
+@font-face {
+  font-family: 'Saira';
+  src: url('@fontsource-variable/saira/files/saira-latin-standard-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  font-stretch: 50% 125%;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Martian Mono';
+  src: url('@fontsource-variable/martian-mono/files/martian-mono-latin-standard-normal.woff2') format('woff2');
+  font-weight: 100 800;
+  font-stretch: 75% 112.5%;
+  font-display: block;
+}
+
+@theme {
+  --color-*: initial;
+  --color-black: #000;
+  --color-raised: #0a0a0a;
+  --color-line: #1a1a1a;
+  --color-edge: #333840;
+  --color-fg: #fff;
+  --color-soft: #c3c8d0;
+  --color-mute: #878e99;
+  --color-amber: #ffb020;
+  --color-emerald: #1fd28a;
+  --color-ice: #8fd3ff;
+  --color-danger: #ff5a4f;
+  --font-sans: 'Saira', system-ui, sans-serif;
+  --font-mono: 'Martian Mono', ui-monospace, monospace;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@layer base {
+  * { -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+  body {
+    font-family: var(--font-sans);
+    font-stretch: 92%;
+    font-size: 15px;
+    line-height: 20px;
+    color: var(--color-fg);
+    background: #000;
+    -webkit-font-smoothing: antialiased;
+    -webkit-text-size-adjust: 100%;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  input { user-select: text; -webkit-user-select: text; border-radius: 0; }
+  button { cursor: pointer; touch-action: manipulation; }
+  :focus-visible { outline: 2px solid var(--color-ice); outline-offset: -2px; }
+}
+
+/* Fixed to the screen. --app-h and --app-y follow the visible area while the keyboard is up. */
+.app {
+  position: fixed;
+  inset: 0 0 auto;
+  height: var(--app-h, 100dvh);
+  transform: translateY(var(--app-y, 0));
+  max-width: 480px;
+  margin-inline: auto;
+  padding-top: env(safe-area-inset-top);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+  overflow: hidden;
+  overflow: clip;
+  display: flex;
+  flex-direction: column;
+}
+@media (display-mode: standalone) {
+  .app { height: var(--app-h, 100vh); }
+}
+
+.num {
+  font-family: var(--font-mono);
+  font-stretch: 75%;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+}
+
+.pager {
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior: none;
+  scrollbar-width: none;
+}
+.pager > * {
+  position: relative; /* keeps absolutely placed children inside the pane */
+  flex: 0 0 100%;
+  min-width: 0;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  overflow: hidden auto;
+  overscroll-behavior-y: contain;
+  scrollbar-width: none;
+}
+.pager::-webkit-scrollbar, .pager > *::-webkit-scrollbar, .strip::-webkit-scrollbar { display: none; }
+.strip { overflow-x: auto; scrollbar-width: none; }
+
+/* Presses land like a physical key: quick down, softer release. */
+.press { transition: transform 180ms var(--ease-out), background-color 180ms, opacity 180ms; }
+.press:active { transform: scale(0.94); transition-duration: 40ms; }
+.press-row { transition: background-color 200ms; }
+.press-row:active { background-color: #101214; transition-duration: 0ms; }
+
+.bar { transform-origin: left; transition: transform 420ms var(--ease-out), background-color 200ms; }
+
+@keyframes land { from { background-color: #17232b; } }
+.land { animation: land 900ms var(--ease-out); }
+@keyframes rise { from { transform: translateY(100%); } }
+.rise { animation: rise 200ms var(--ease-out); }
+@keyframes draw { from { stroke-dashoffset: 1; } }
+.draw { stroke-dasharray: 1; animation: draw 160ms var(--ease-out); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
+}
