@@ -91,6 +91,7 @@ export function SettingsSheet({ targets, name, count, onClose }: { targets: Targ
           {confirming ? `Tap again to erase all ${count.toLocaleString('en-GB')} entries` : 'Erase everything'}
         </button>
       </div>
+      <p className="px-5 pt-1 text-center text-[13px] text-mute">Version {__BUILD__}</p>
     </Sheet>
   )
 }

@@ -76,7 +76,7 @@ export function Omnibar({ entries, input, text, setText, onLog, onFocus }: {
           ))}
         </div>
       )}
-      <form className="flex h-[56px] items-center pr-1.5" onSubmit={(e) => { e.preventDefault(); submit() }}>
+      <form data-draft={text || undefined} className="flex h-[56px] items-center pr-1.5" onSubmit={(e) => { e.preventDefault(); submit() }}>
         <input ref={input} value={text} onChange={(e) => change(e.target.value)}
           onFocus={() => { setFocused(true); onFocus() }} onBlur={() => setFocused(false)}
           aria-label="Log anything" placeholder="Log food, training, tasks, events"

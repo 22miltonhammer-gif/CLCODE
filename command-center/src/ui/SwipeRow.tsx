@@ -54,7 +54,7 @@ export function SwipeRow({ children, onDelete }: { children: ReactNode; onDelete
     }
   }
   return (
-    <div className="relative mb-2 overflow-hidden rounded-[16px]">
+    <div data-swipe-row className="relative mb-2 overflow-hidden rounded-[16px]">
       <div ref={back} aria-hidden style={{ visibility: 'hidden', backgroundColor: '#3a1512', color: '#ff8a80' }}
         className="absolute inset-px flex rounded-[15px] items-center justify-end gap-1.5 pr-4 text-[14px] font-semibold">
         <Trash2 size={18} /> Delete

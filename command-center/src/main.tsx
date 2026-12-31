@@ -6,6 +6,25 @@ import './index.css'
 void load()
 createRoot(document.getElementById('root')!).render(<App />)
 
+// iOS keeps an installed app alive for days, so it looks for a new version each time it comes to
+// the front. The new one takes over then, never while something is being typed or edited.
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-  void navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).catch(() => {})
+  const sw = navigator.serviceWorker
+  const updating = !!sw.controller
+  let shown = performance.now()
+  let waiting = false
+  const busy = () => !!document.querySelector('input:focus, [role=dialog], [data-draft]')
+  const apply = () => { if (waiting && !busy()) location.reload() }
+  sw.addEventListener('controllerchange', () => {
+    if (!updating) return
+    waiting = true
+    if (document.hidden || performance.now() - shown < 8000) apply()
+  })
+  void sw.register('/sw.js', { updateViaCache: 'none' }).then((reg) => {
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) return apply()
+      shown = performance.now()
+      reg.update().catch(() => {})
+    })
+  }).catch(() => {})
 }

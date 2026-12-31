@@ -71,31 +71,28 @@
     inset 0 0 7px rgb(255 255 255 / 0.12),
     0 6px 18px rgb(0 0 0 / 0.3);
 }
+/* Mid-swipe the blur would be recomputed every frame, so a plain tint stands in for it. */
+.glass::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: rgb(38 39 45 / 0.86);
+  opacity: 0;
+  transition: opacity 220ms;
+}
+.glass[data-moving] { -webkit-backdrop-filter: none; backdrop-filter: none; }
+.glass[data-moving]::after { opacity: 1; transition-duration: 60ms; }
 /* The darker lens under the active tab. It swells while held, then springs to the tab. */
 .lens {
   will-change: transform;
   transition: transform 420ms cubic-bezier(0.3, 1.32, 0.45, 1);
 }
-/* During a swipe the page scroll drives the lens directly, with a slight stretch between tabs. */
-@supports (animation-timeline: --pages) and (timeline-scope: --pages) {
-  .app { timeline-scope: --pages; }
-  .pager { scroll-timeline: --pages inline; }
-  .lens[data-tied] { animation: glide linear both; animation-timeline: --pages; }
-}
-@keyframes glide {
-  0% { transform: translate3d(0, 0, 0) scale(1, 1); }
-  16.667% { transform: translate3d(50%, 0, 0) scale(1.14, 0.93); }
-  33.333% { transform: translate3d(100%, 0, 0) scale(1, 1); }
-  50% { transform: translate3d(150%, 0, 0) scale(1.14, 0.93); }
-  66.667% { transform: translate3d(200%, 0, 0) scale(1, 1); }
-  83.333% { transform: translate3d(250%, 0, 0) scale(1.14, 0.93); }
-  100% { transform: translate3d(300%, 0, 0) scale(1, 1); }
-}
 .lens > i {
   background: rgb(26 11 4 / 0.62);
   transition: transform 260ms cubic-bezier(0.3, 1.5, 0.5, 1);
 }
-.lens[data-held] > i { transform: scale(1.05, 1.09); }
+.lens[data-held] > i { transform: scale(1.1, 1.14); }
 @media (prefers-reduced-transparency: reduce) {
   .glass { background: #2c2c2e; -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
@@ -134,15 +131,9 @@
 }
 .ember { background: linear-gradient(90deg, #ff5500, #ff7a2e 60%, #ffb27a); }
 
-.pager {
-  display: flex;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scroll-snap-type: x mandatory;
-  overscroll-behavior: none;
-  scrollbar-width: none;
-}
-.pager > * {
+.pager { overflow: hidden; overflow: clip; touch-action: pan-y; }
+.track { display: flex; height: 100%; will-change: transform; }
+.track > * {
   position: relative; /* keeps absolutely placed children inside the pane */
   contain: layout paint style;
   will-change: transform; /* keeps neighbouring pages drawn and ready to slide in */
@@ -150,13 +141,12 @@
   min-width: 0;
   padding: 4px 16px calc(150px + var(--dock-gap));
   scroll-padding-bottom: calc(150px + var(--dock-gap));
-  scroll-snap-align: start;
-  scroll-snap-stop: always;
   overflow: hidden auto;
   overscroll-behavior-y: contain;
+  touch-action: pan-y;
   scrollbar-width: none;
 }
-.pager::-webkit-scrollbar, .pager > *::-webkit-scrollbar, .strip::-webkit-scrollbar { display: none; }
+.track > *::-webkit-scrollbar, .strip::-webkit-scrollbar { display: none; }
 .strip { overflow-x: auto; scrollbar-width: none; }
 
 /* Presses land like a physical key: quick down, softer release. */

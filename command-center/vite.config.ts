@@ -29,7 +29,11 @@ function serviceWorker(): Plugin {
   }
 }
 
+// Shown in Settings, so it is clear which version a phone is running.
+const build = new Date().toLocaleString('en-GB', { timeZone: 'Europe/Berlin', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+
 export default defineConfig({
+  define: { __BUILD__: JSON.stringify(build) },
   plugins: [react(), tailwindcss(), serviceWorker()],
   build: { target: 'safari16', assetsInlineLimit: 0 },
 })
