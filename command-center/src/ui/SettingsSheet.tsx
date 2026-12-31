@@ -1,3 +1,4 @@
+import { screenReport } from '../lib/screen'
 import { useRef, useState } from 'react'
 import { Download, Upload } from 'lucide-react'
 import { backup, eraseAll, restore, setName, setTargets } from '../lib/store'
@@ -91,7 +92,7 @@ export function SettingsSheet({ targets, name, count, onClose }: { targets: Targ
           {confirming ? `Tap again to erase all ${count.toLocaleString('en-GB')} entries` : 'Erase everything'}
         </button>
       </div>
-      <p className="px-5 pt-1 text-center text-[13px] text-mute">Version {__BUILD__}</p>
+      <p className="px-5 pt-1 text-center text-[13px] text-mute">Version {__BUILD__}<br />{screenReport()}</p>
     </Sheet>
   )
 }

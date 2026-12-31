@@ -1,20 +1,11 @@
 import { createRoot } from 'react-dom/client'
 import { App } from './App'
 import { loadWide } from './lib/foods'
+import { fitScreen } from './lib/screen'
 import { load } from './lib/store'
 import './index.css'
 
-// Installed on an iPhone, iOS sometimes reports a height that is off by the status bar, which pushes
-// the tab bar off the screen. The app always fills the screen there, so it uses the screen's own size.
-if ((navigator as { standalone?: boolean }).standalone && /iPhone/.test(navigator.userAgent)) {
-  const root = document.documentElement
-  const landscape = matchMedia('(orientation: landscape)')
-  const fit = () => root.style.setProperty('--screen-h',
-    `${landscape.matches ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height)}px`)
-  fit()
-  root.classList.add('full-screen')
-  landscape.addEventListener('change', fit)
-}
+fitScreen()
 
 // The big food list loads after the first paint, so it never slows the launch.
 void load().then(() => setTimeout(() => void loadWide().catch(() => {}), 600))
