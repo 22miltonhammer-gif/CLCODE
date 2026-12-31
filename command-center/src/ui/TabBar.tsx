@@ -1,4 +1,4 @@
-import { useCallback, useImperativeHandle, useRef, type PointerEvent, type ReactNode, type Ref } from 'react'
+import { useCallback, useImperativeHandle, useRef, useState, type PointerEvent, type ReactNode, type Ref } from 'react'
 import { tick } from '../lib/haptics'
 
 /** Solid glyphs, drawn on a 24 px grid. */
@@ -9,10 +9,14 @@ const GLYPHS: ReactNode[] = [
   <path key="m" d="M4.9 12.5a1.9 1.9 0 0 1 1.9 1.9v5a1.9 1.9 0 0 1-3.8 0v-5a1.9 1.9 0 0 1 1.9-1.9ZM12 2.5a1.9 1.9 0 0 1 1.9 1.9v15a1.9 1.9 0 0 1-3.8 0v-15A1.9 1.9 0 0 1 12 2.5ZM19.1 7.5A1.9 1.9 0 0 1 21 9.4v10a1.9 1.9 0 0 1-3.8 0v-10a1.9 1.9 0 0 1 1.9-1.9Z" />,
 ]
 const PAD = 4
+/** Where supported, CSS ties the lens to the page scroll itself, so no script runs to move it. */
+const TIED = CSS.supports('(animation-timeline: --pages) and (timeline-scope: --pages)')
 
 export type TabBarHandle = {
   /** Puts the lens at a fractional tab position, for following a swipe. */
   follow: (at: number) => void
+  /** Hands the lens back to `transform` once a swipe has come to rest. */
+  rest: (at: number) => void
   /** Springs the lens to a tab. */
   spring: (to: number) => void
 }
@@ -27,8 +31,10 @@ export function TabBar({ labels, tab, onPick, ref }: { labels: string[]; tab: nu
   const drag = useRef<{ x: number; left: number; width: number; on: boolean } | null>(null)
   const dragged = useRef(false)
   const last = labels.length - 1
+  // Held here so a change of tab mid-swipe redraws this bar and nothing else.
+  const [active, setActive] = useState(tab)
 
-  const follow = useCallback((at: number) => {
+  const place = useCallback((at: number) => {
     const el = lens.current
     pos.current = at
     if (!el) return
@@ -36,16 +42,29 @@ export function TabBar({ labels, tab, onPick, ref }: { labels: string[]; tab: nu
     el.style.transition = 'none'
     el.style.transform = `translate3d(${at * 100}%,0,0) scale(${1 + pull * 0.14},${1 - pull * 0.07})`
   }, [])
+  const follow = useCallback((at: number) => {
+    setActive(Math.max(0, Math.min(last, Math.round(at))))
+    if (!TIED) return place(at)
+    pos.current = at
+    if (lens.current && !lens.current.dataset.tied) lens.current.dataset.tied = '1'
+  }, [last, place])
+  const rest = useCallback((at: number) => {
+    place(at)
+    setActive(at)
+    if (lens.current) delete lens.current.dataset.tied
+  }, [place])
   const spring = useCallback((to: number) => {
     const el = lens.current
     pos.current = to
+    setActive(to)
     if (!el) return
+    if (el.dataset.tied) { delete el.dataset.tied; void el.offsetWidth }
     el.style.transition = ''
     el.style.transform = `translate3d(${to * 100}%,0,0) scale(1,1)`
   }, [])
-  useImperativeHandle(ref, () => ({ follow, spring }), [follow, spring])
+  useImperativeHandle(ref, () => ({ follow, rest, spring }), [follow, rest, spring])
   // The bar is removed while the keyboard is up, so the lens is placed again whenever it mounts.
-  const mount = useCallback((el: HTMLSpanElement | null) => { lens.current = el; if (el) follow(pos.current) }, [follow])
+  const mount = useCallback((el: HTMLSpanElement | null) => { lens.current = el; if (el) place(pos.current) }, [place])
 
   const hold = (on: boolean) => lens.current?.toggleAttribute('data-held', on)
   const down = (e: PointerEvent<HTMLElement>) => {
@@ -61,11 +80,12 @@ export function TabBar({ labels, tab, onPick, ref }: { labels: string[]; tab: nu
     if (!d.on) {
       if (Math.abs(e.clientX - d.x) < 8) return
       d.on = dragged.current = true
+      delete lens.current?.dataset.tied
       e.currentTarget.setPointerCapture(e.pointerId)
     }
     const at = Math.max(0, Math.min(last, (e.clientX - d.left) / d.width - 0.5))
     if (Math.round(at) !== Math.round(pos.current)) tick()
-    follow(at)
+    place(at)
   }
   const end = (cancelled: boolean) => {
     const d = drag.current
@@ -85,8 +105,8 @@ export function TabBar({ labels, tab, onPick, ref }: { labels: string[]; tab: nu
       <span aria-hidden className="glass absolute inset-0 rounded-full" />
       <span ref={mount} aria-hidden className="lens absolute inset-y-1 left-1 w-[calc((100%-8px)/4)]"><i className="block h-full rounded-full" /></span>
       {labels.map((label, i) => (
-        <button key={label} role="tab" aria-selected={i === tab} onClick={() => { tick(); onPick(i) }}
-          className={`relative flex h-[54px] flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold leading-[14px] ${i === tab ? 'text-[#ff7a33]' : 'text-fg'}`}>
+        <button key={label} role="tab" aria-selected={i === active} onClick={() => { tick(); onPick(i) }}
+          className={`relative flex h-[54px] flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold leading-[14px] ${i === active ? 'text-[#ff7a33]' : 'text-fg'}`}>
           <svg viewBox="0 0 24 24" width="25" height="25" fill="currentColor" aria-hidden>{GLYPHS[i]}</svg>{label}
         </button>
       ))}

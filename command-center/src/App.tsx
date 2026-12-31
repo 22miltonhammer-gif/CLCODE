@@ -29,8 +29,6 @@ export function App() {
   const today = useToday()
   const keyboard = useKeyboard()
   const [tab, setTab] = useState(0)
-  // The page that takes input. It trails `tab`, because switching it mid-swipe drops frames.
-  const [live, setLive] = useState(0)
   const [text, setText] = useState('')
   const [openId, setOpenId] = useState<string | null>(null)
   const [settings, setSettings] = useState(false)
@@ -39,6 +37,7 @@ export function App() {
   const pager = useRef<HTMLElement>(null)
   const bar = useRef<TabBarHandle>(null)
   const jump = useRef<number | null>(null)
+  const settle = useRef(0)
   const input = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -47,11 +46,7 @@ export function App() {
     return () => clearTimeout(id)
   }, [toast])
 
-  useEffect(() => {
-    const id = setTimeout(() => setLive(tab), 160)
-    return () => clearTimeout(id)
-  }, [tab])
-
+  // Nothing in the app updates while pages move. `tab` changes once they have come to rest.
   const onScroll = () => {
     const el = pager.current!
     const at = el.scrollLeft / el.clientWidth
@@ -59,7 +54,13 @@ export function App() {
     if (jump.current !== null && Math.abs(at - jump.current) < 0.01) return
     jump.current = null
     bar.current?.follow(at)
-    setTab(Math.max(0, Math.min(TABS.length - 1, Math.round(at))))
+    clearTimeout(settle.current)
+    settle.current = window.setTimeout(() => {
+      const now = el.scrollLeft / el.clientWidth
+      if (Math.abs(now - Math.round(now)) > 0.01) return
+      bar.current?.rest(Math.round(now))
+      setTab(Math.round(now))
+    }, 140)
   }
   // Pages switch at once, like Apple's own tab bar, while the lens glides over.
   const go = useCallback((i: number) => {
@@ -68,6 +69,7 @@ export function App() {
       el.children[i].scrollTo({ top: 0, behavior: 'smooth' })
       return
     }
+    clearTimeout(settle.current)
     jump.current = i
     bar.current?.spring(i)
     setTab(i)
@@ -101,7 +103,7 @@ export function App() {
         {error && <p role="alert" className="mx-4 mb-2 shrink-0 rounded-[16px] bg-hot px-4 py-3 text-[14px] font-semibold text-black">{error}</p>}
         <main ref={pager} onScroll={onScroll} className="pager min-h-0 flex-1">
           {TABS.map(({ label, View }, i) => (
-            <div key={label} role="tabpanel" aria-label={label} inert={i !== live}>
+            <div key={label} role="tabpanel" aria-label={label} aria-hidden={i !== tab}>
               <View entries={entries} targets={targets} today={today} latest={latest} onOpen={onOpen} onDelete={onDelete}
                 onLog={onLog} onType={onType} onTab={go} />
             </div>
