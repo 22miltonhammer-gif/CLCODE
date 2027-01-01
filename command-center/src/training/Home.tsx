@@ -1,6 +1,6 @@
 import { memo } from 'react'
 import { BarChart3, CalendarDays, Check, Dumbbell, Flame, ListPlus, Play, Settings2, Sparkles, Target } from 'lucide-react'
-import { Segmented } from '../ui/kit'
+import { Col, COLUMNS, Segmented } from '../ui/kit'
 import { tick } from '../lib/haptics'
 import { weeks } from '../lib/stats'
 import { relInline, startOfWeek, weekday, addDays } from '../lib/time'
@@ -48,7 +48,7 @@ export const Training = memo(function Training({ entries, targets, today }: View
   ] as const
   const gear = t.profile.place === 'Gym' ? 'All gym equipment' : equipmentLabel(t.profile.equipment)
   return (
-    <>
+    <Col className={COLUMNS}><Col>
       <div className="flex items-center gap-3">
         <Segmented label="Where you train" value={t.profile.place} options={['Home', 'Gym'] as const} onChange={(place) => { tick(); setProfile({ place }) }} />
         <button onClick={() => { tick(); nav.push({ name: 'setup' }) }} className="press min-h-11 min-w-0 flex-1 text-right text-[13px] leading-4 text-mute">{gear}</button>
@@ -89,9 +89,10 @@ export const Training = memo(function Training({ entries, targets, today }: View
         </div>
       </div>
 
-      <button onClick={() => { tick(); nav.push({ name: 'body' }) }} className="press card mt-2.5 block w-full p-3 text-left" aria-label="Body map, last 7 days. Open">
+      </Col><Col>
+      <button onClick={() => { tick(); nav.push({ name: 'body' }) }} className="press card mt-2.5 desk:mt-0 block w-full p-3 text-left" aria-label="Body map, last 7 days. Open">
         <span className="flex justify-between text-[13px]"><b className="font-semibold">Trained in the last 7 days</b><span className="text-mute">sets</span></span>
-        <div className="mx-auto mt-2 max-w-[210px]"><BodyMap shade={(m) => setShade(sets[m])} /></div>
+        <div className="mx-auto mt-2 max-w-[210px] desk:max-w-[300px]"><BodyMap shade={(m) => setShade(sets[m])} /></div>
         <Legend labels={SET_LABELS} />
       </button>
 
@@ -100,6 +101,6 @@ export const Training = memo(function Training({ entries, targets, today }: View
           <button key={name} onClick={() => { tick(); nav.push({ name }) }} className="press card flex h-[84px] flex-col items-center justify-center gap-1.5 text-[14px] font-semibold"><Icon size={22} className="text-hot-text" aria-hidden />{label}</button>
         ))}
       </section>
-    </>
+    </Col></Col>
   )
 })

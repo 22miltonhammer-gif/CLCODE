@@ -350,9 +350,20 @@ function parseWater(text: string) {
   const ml = m[2] ? (/^c(?:up|ups)$/i.test(m[2]) ? 240 : UNIT_G[m[2].toLowerCase()]) : n <= 10 ? 1000 : 1
   return { metric: 'water' as const, value: Math.round(n * ml) }
 }
+const FEELING = /^(mood|energy)(?:\s+(?:level|is|was))?[:\s]+([1-5])(?:\s*(?:\/|of|out of)\s*5)?$/i
+const FOCUS = /^(?:focus(?:ed)?|deep work)(?:\s+for)?[:\s]+(\d+(?:[.,]\d+)?)\s*(h|hrs?|hours?|m|mins?|minutes?)?\b(?:\s+(?:on\s+)?(.+))?$/i
+/** What a focus session was about, if anything was typed. */
+export const focusTopic = (text: string) => { const t = FOCUS.exec(squash(text))?.[3]; return t ? cap(t) : '' }
 function parseMetric(text: string): { metric: MetricName; value: number } | null {
   const water = parseWater(text)
   if (water) return water
+  const feeling = FEELING.exec(text)
+  if (feeling) return { metric: feeling[1].toLowerCase() as 'mood' | 'energy', value: +feeling[2] }
+  const focus = /\byesterday\b/i.test(text) ? null : FOCUS.exec(text)
+  if (focus) {
+    const value = Math.round(num(focus[1]) * (/^h/i.test(focus[2] ?? '') ? 60 : 1))
+    return value >= 1 && value <= 1440 ? { metric: 'focus', value } : null
+  }
   for (const [metric, re] of METRIC_RE) {
     const m = re.exec(text)
     if (!m) continue
@@ -370,6 +381,7 @@ function parseMetric(text: string): { metric: MetricName; value: number } | null
 }
 export const metricValue = (metric: MetricName, value: number) => {
   const { digits, unit } = METRICS[metric]
+  if (metric === 'focus') return minutesLabel(value)
   return `${metric === 'steps' || metric === 'water' ? value.toLocaleString('en-GB') : value.toFixed(digits)}${unit && ' ' + unit}`
 }
 

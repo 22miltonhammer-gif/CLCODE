@@ -1,5 +1,8 @@
 @import 'tailwindcss';
 
+/* The desktop layout. The phone one never has this class, so nothing here can reach it. */
+@custom-variant desk (&:is(.desk *));
+
 /* iPhones use their own SF Pro; Inter only downloads elsewhere. */
 @font-face {
   font-family: 'Inter';
@@ -184,7 +187,7 @@
 @keyframes fade-out { to { opacity: 0; } }
 .page::before { content: ''; position: absolute; inset: 0; background: rgb(0 0 0 / 0.6); animation: dim 420ms; }
 .page > div { animation: page-in 420ms cubic-bezier(0.32, 0.72, 0, 1); transition: transform 420ms cubic-bezier(0.32, 0.72, 0, 1); }
-.page[inert] > div { transform: translateX(-28%); }
+.page[inert]:not([data-top]) > div { transform: translateX(-28%); }
 .page-out, .page-still { pointer-events: none; }
 .page-out::before { animation: undim 320ms forwards; }
 .page-out > div { animation: page-out 320ms cubic-bezier(0.32, 0.72, 0, 1) forwards; }
@@ -202,6 +205,70 @@
 .enter > :nth-child(n + 25) { animation: none; } /* far below the screen */
 @keyframes follow { from { transform: translateY(28px); opacity: 0; } }
 
+/* ---------- desktop ---------- */
+
+.app.desk { max-width: none; flex-direction: row; }
+.desk-pane {
+  position: absolute;
+  inset: 0;
+  overflow: hidden auto;
+  padding: 4px max(28px, (100% - 1640px) / 2) 40px;
+  scrollbar-gutter: stable;
+  animation: dim 200ms;
+}
+.desk ::-webkit-scrollbar { width: 12px; height: 12px; }
+.desk ::-webkit-scrollbar-thumb { border: 3px solid transparent; border-radius: 9px; background: var(--color-fill) content-box; }
+.desk ::-webkit-scrollbar-thumb:hover { background-color: #6e6e73; }
+.desk .overflow-y-auto { scrollbar-width: auto; }
+/* A mouse can't swipe a strip sideways. */
+.desk .strip { flex-wrap: wrap; overflow: visible; }
+.desk .press:active { transform: scale(0.98); }
+.desk kbd { display: inline-grid; min-width: 20px; height: 20px; place-items: center; border: 1px solid var(--color-fill); border-radius: 6px; padding-inline: 5px; font: 600 11px/1 var(--font-sans); color: var(--color-mute); }
+
+/* Widgets stand on a fine grid of rows and fill the ones they get, so cards line up without gaps. See lib/masonry.ts. */
+.desk-box { container-type: inline-size; }
+.desk-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 16px; grid-auto-flow: row dense; gap: 12px; }
+@container (min-width: 700px) { .desk-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@container (min-width: 880px) { .desk-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@container (min-width: 1480px) { .desk-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.desk-grid .widget, .desk-grid .widget > * { min-height: 100%; }
+.desk-grid .widget > .mt-6 { margin-top: 0; }
+
+/* The day a dragged event would land on. */
+.desk .drop { background-color: rgb(255 85 0 / 0.18); }
+
+/* Pages open as a window in the middle. */
+.desk > .page { display: grid; place-items: center; }
+.desk > .page::before { animation-duration: 180ms; }
+.desk > .page ~ .page::before { background: rgb(0 0 0 / 0.35); }
+.desk > .page > div {
+  position: relative;
+  inset: auto;
+  width: min(560px, 100% - 64px);
+  height: min(820px, 100% - 64px);
+  overflow: hidden;
+  border: 1px solid var(--color-line);
+  border-radius: 20px;
+  box-shadow: 0 24px 80px rgb(0 0 0 / 0.6);
+  animation: pop 180ms var(--ease-out);
+  transition: none;
+}
+.desk > .page[data-size='big'] > div { width: min(1080px, 100% - 64px); height: min(900px, 100% - 64px); }
+.desk > .page[data-size='fit'] > div { height: auto; max-height: min(820px, 100% - 64px); }
+.desk > .page[inert] > div { transform: none; }
+.desk > .page-out::before { animation: undim 160ms forwards; }
+.desk > .page-out > div { animation: pop-out 160ms forwards; }
+.desk > .page-still > div { animation: none; }
+.desk .enter > * { animation: none; }
+@keyframes pop { from { transform: scale(0.97); opacity: 0; } }
+@keyframes pop-out { to { transform: scale(0.98); opacity: 0; } }
+
+@media (hover: hover) and (pointer: fine) {
+  .desk button.card:hover, .desk button:hover > .card { border-color: var(--color-fill); }
+  .desk .press-row:hover { background-color: #232326; }
+  .desk .tone-orange .press-row:hover, .desk .tone-light .press-row:hover { background: rgb(0 0 0 / 0.06); }
+}
+
 @keyframes draw { from { stroke-dashoffset: 1; } }
 .draw { stroke-dasharray: 1; animation: draw 160ms var(--ease-out); }
 
@@ -210,6 +277,6 @@
   /* A short fade instead of movement. */
   .page > div, .sheet { animation: dim 220ms !important; }
   .page-out > div { animation: fade-out 220ms forwards !important; }
-  .page[inert] > div { transform: none; }
+  .page[inert]:not([data-top]) > div { transform: none; }
   .page-still > div, .enter > * { animation: none !important; }
 }

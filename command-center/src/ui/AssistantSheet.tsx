@@ -97,7 +97,7 @@ export function AssistantSheet({ entries, targets, today, keyboard, chat, setCha
                 <button key={s} onClick={() => send(s)} className="press min-h-12 rounded-[16px] border border-line bg-bg px-4 text-left text-[15px] font-semibold">{s}</button>
               ))}
             </div>
-            <p className="px-1 pt-3 text-[13px] leading-[18px] text-mute">Your messages and a summary of your log go to Claude through Netlify. Your name and notes stay on this phone.</p>
+            <p className="px-1 pt-3 text-[13px] leading-[18px] text-mute">Your messages and a summary of your log go to Claude through Netlify. Your name and notes stay on this device.</p>
           </>
         )}
         {turns.map((t) => t.role === 'user' ? (

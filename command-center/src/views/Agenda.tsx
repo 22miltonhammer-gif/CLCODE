@@ -1,6 +1,7 @@
 import { memo, useState } from 'react'
-import { ChevronLeft, ChevronRight, Flag, Repeat } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Flag, Plus, Repeat } from 'lucide-react'
 import { Empty, iconButton, Segmented } from '../ui/kit'
+import { Button, useNav } from '../training/ui'
 import { SwipeRow } from '../ui/SwipeRow'
 import { scheduled, seriesOf, upcoming } from '../lib/repeat'
 import { addDays, MONTHS, relDay, relInline, shortDate, startOfWeek, WEEKDAYS, zoned, type Day } from '../lib/time'
@@ -13,6 +14,7 @@ const order = (a: Item, b: Item) => a.day.localeCompare(b.day) || (a.time ?? '')
 export const Agenda = memo(function Agenda({ entries, today, latest, onOpen, onDelete }: ViewProps) {
   const [mode, setMode] = useState<'Day' | 'Week'>('Week')
   const [picked, setPicked] = useState<Day | null>(null)
+  const nav = useNav()
   const day = picked ?? today
   const pick = (d: Day) => setPicked(d === today ? null : d)
   const start = startOfWeek(day)
@@ -84,6 +86,7 @@ export const Agenda = memo(function Agenda({ entries, today, latest, onOpen, onD
       </div>
       {inView.length ? group(inView)
         : <div className="pt-4"><Empty>Nothing scheduled {mode === 'Day' ? `for ${relInline(day, today)}` : 'this week'}. Try “meeting tomorrow at 14:00”.</Empty></div>}
+      <Button kind="plain" className="mt-4 w-full" onClick={() => nav.push({ name: 'newEvent', day })}><Plus size={18} /> New event or task</Button>
       {later.length > 0 && (
         <>
           <h2 className="mt-6 text-[20px] font-bold tracking-tight">Later</h2>

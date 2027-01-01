@@ -1,5 +1,9 @@
-import { BatteryCharging, BatteryMedium, Settings2, Sparkles, Wifi, WifiOff } from 'lucide-react'
+import { BatteryCharging, BatteryMedium, Search, Settings2, Sparkles, Timer, Wifi, WifiOff } from 'lucide-react'
 import { longDate, zoned, zoneLabel } from '../lib/time'
+import { Countdown } from '../extras/Focus'
+import { tick } from '../lib/haptics'
+import { useStore } from '../lib/store'
+import { useNav } from '../training/ui'
 import { useBattery, useClock, useOnline } from './hooks'
 
 function Badge() {
@@ -27,13 +31,20 @@ function Link() {
 }
 
 export function Header({ name, onAssistant, onSettings }: { name: string; onAssistant?: () => void; onSettings: () => void }) {
+  const { focus } = useStore()
+  const nav = useNav()
   return (
     <header className="flex shrink-0 items-center gap-2 px-4 pb-2.5 pt-1">
       <div className="min-w-0 flex-1">
         <h1 className="truncate text-[24px] font-extrabold leading-7 tracking-tight">{name || 'Comet'}</h1>
-        <Link />
+        {focus
+          ? <button onClick={() => { tick(); nav.push({ name: 'focus' }) }} aria-label="Focus timer. Open" className="press relative -my-1 flex h-6 items-center gap-1 rounded-full bg-hot px-2 text-[13px] font-bold text-black after:absolute after:-inset-2.5"><Timer size={13} strokeWidth={2.75} aria-hidden /> <Countdown f={focus} /></button>
+          : <Link />}
       </div>
       <Badge />
+      {!onAssistant && <button onClick={() => { tick(); nav.push({ name: 'search' }) }} aria-label="Search" className="press card grid size-11 shrink-0 place-items-center max-[359px]:hidden">
+        <Search size={19} />
+      </button>}
       {onAssistant && <button onClick={onAssistant} aria-label="Assistant" className="press card grid size-11 shrink-0 place-items-center text-hot-text">
         <Sparkles size={19} />
       </button>}

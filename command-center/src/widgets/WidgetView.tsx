@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Activity, Apple, CalendarClock, CheckCheck, Droplet, Dumbbell, Flame, Footprints, HeartPulse, Play, Repeat, Scale, Target, Trophy, type LucideIcon } from 'lucide-react'
+import { Activity, Apple, CalendarClock, CheckCheck, Droplet, Dumbbell, Flame, Footprints, HeartPulse, Play, Repeat, Scale, Smile, Target, Timer, Trophy, Zap, type LucideIcon } from 'lucide-react'
 import { HabitList } from '../habits/Habits'
 import { tick } from '../lib/haptics'
 import { upcoming } from '../lib/repeat'
@@ -18,13 +18,16 @@ import { useStart } from '../training/Workouts'
 import { Card, Ring } from '../ui/kit'
 import { DailyGoals, Water } from '../views/Bento'
 import { Log, Tasks } from '../views/Lists'
+import { FocusCard } from '../extras/Focus'
+import { MoodCard } from '../extras/Mood'
+import { ReviewCard } from '../extras/Review'
 import type { ViewProps } from '../views/shared'
 import { BLOCKS, def, type StatId, type Widget } from './model'
 import { Summary } from './Summary'
 import { valueOf, type Data, type Point, type Value } from './values'
 
 const ICONS: Partial<Record<StatId, LucideIcon>> = {
-  water: Droplet, strongest: Trophy, record: Trophy, mostTrained: Flame, weekStreak: Flame, dayStreak: Flame, weight: Scale, steps: Footprints, rhr: HeartPulse, hrv: HeartPulse, bodyfat: Scale, tasks: CheckCheck, weightGoal: Target, habitStreak: Repeat, habitDays: Repeat, muscleScore: Activity,
+  water: Droplet, strongest: Trophy, record: Trophy, mostTrained: Flame, weekStreak: Flame, dayStreak: Flame, weight: Scale, steps: Footprints, rhr: HeartPulse, hrv: HeartPulse, bodyfat: Scale, tasks: CheckCheck, weightGoal: Target, habitStreak: Repeat, habitDays: Repeat, muscleScore: Activity, mood: Smile, energy: Zap, focus: Timer,
 }
 const iconOf = (s: StatId) => ICONS[s] ?? (def(s).group === 'Food' ? Apple : Dumbbell)
 const ago = (p: Point[]) => p.map((x) => `${x.label}: ${Math.round(x.value * 10) / 10}`).join('; ')
@@ -208,14 +211,17 @@ function block(w: Widget, props: ViewProps): ReactNode {
     case 'workout': return <NextWorkout />
     case 'muscles': return <TopMuscles {...props} />
     case 'body': return <Body w={w} {...props} />
+    case 'mood': return <MoodCard {...props} />
+    case 'focus': return <FocusCard {...props} />
+    case 'review': return <ReviewCard {...props} />
     case 'stat': return null
   }
 }
 /** One widget, filling the space it is given. */
 export function WidgetView({ w, props }: { w: Widget; props: ViewProps }) {
   const { t } = useTraining()
-  const { habits, weightGoal } = useStore()
+  const { habits, weightGoal, rest } = useStore()
   const { entries, targets, today, onTab } = props
-  return <div className={`h-full ${w.tone ? `tone-${w.tone}` : ''}`}>{w.type === 'stat' ? <Stat w={w} data={{ entries, targets, today, t, habits, weightGoal }} onTab={onTab} /> : block(w, props)}</div>
+  return <div className={`widget h-full ${w.tone ? `tone-${w.tone}` : ''}`}>{w.type === 'stat' ? <Stat w={w} data={{ entries, targets, today, t, habits, weightGoal, rest }} onTab={onTab} /> : block(w, props)}</div>
 }
 export const span = (w: Pick<Widget, 'size'>) => `min-w-0 ${w.size === 'wide' ? 'col-span-2' : ''}`

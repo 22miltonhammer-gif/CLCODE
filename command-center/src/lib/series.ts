@@ -2,7 +2,7 @@ import { addDays, dayOf, type Day } from './time'
 import { isFirst, nextOn, repeats, seriesOf, type Repeating } from './repeat'
 import { change, getState, put } from './store'
 import { tickId, type Habit } from './habits'
-import type { Entry, Task } from './types'
+import type { Entry, Step, Task } from './types'
 
 /* Changes that touch a repeating entry and one of its dates at the same time. */
 
@@ -14,14 +14,20 @@ export function tickTask(task: Task) {
   const series = find(seriesOf(task.id))
   if (task.doneAt) {
     const from = task.of && find(task.of)
-    if (from && repeats(from)) change([{ ...from, day: task.day }], [task.id])
+    if (from && repeats(from)) change([{ ...from, day: task.day, ...(task.steps && { steps: task.steps }) }], [task.id])
     else put({ ...task, doneAt: undefined, of: undefined })
   } else if (series && repeats(series)) {
     const { repeat: _r, skip: _s, ...rest } = task
     const today = dayOf(now)
     const day = nextOn(series, addDays(task.day > today ? task.day : today, 1))
-    change([{ ...rest, id: `${series.id}#${task.day}`, of: series.id, doneAt: now }, ...(day ? [{ ...series, day }] : [])], day ? [] : [series.id])
+    change([{ ...rest, id: `${series.id}#${task.day}`, of: series.id, doneAt: now }, ...(day ? [{ ...series, day, ...(series.kind === 'task' && series.steps && { steps: series.steps.map((x) => ({ title: x.title })) }) }] : [])], day ? [] : [series.id])
   } else put({ ...task, doneAt: now })
+}
+
+/** The steps belong to the whole series, and start over on its next date. */
+export function setSteps(task: Task, steps: Step[]) {
+  const own = find(seriesOf(task.id))
+  if (own?.kind === 'task') put({ ...own, steps: steps.length ? steps : undefined })
 }
 
 export function setPriority(task: Task, pri: Task['pri']) {

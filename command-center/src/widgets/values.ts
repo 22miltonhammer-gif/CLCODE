@@ -10,7 +10,7 @@ import { isLoaded, MUSCLE_IDS, MUSCLES, type Muscle } from '../training/types'
 import type { Route } from '../training/ui'
 import { def, periodLabel, type StatId, type Widget } from './model'
 
-export type Data = { entries: Entry[]; targets: Targets; today: Day; t: Training; habits: Habit[]; weightGoal: WeightGoal | null }
+export type Data = { entries: Entry[]; targets: Targets; today: Day; t: Training; habits: Habit[]; weightGoal: WeightGoal | null; rest?: number }
 export type Point = { label: string; value: number }
 export type Value = {
   title: string
@@ -45,7 +45,7 @@ const TARGET: Partial<Record<StatId, (t: Targets) => number>> = {
   kcal: (t) => t.kcal, protein: (t) => t.p, carbs: (t) => t.c, fat: (t) => t.f, water: (t) => t.water / 1000,
 }
 
-export function valueOf(w: Widget, { entries, targets, today, t, habits, weightGoal }: Data): Value {
+export function valueOf(w: Widget, { entries, targets, today, t, habits, weightGoal, rest }: Data): Value {
   const s = w.stat!, d = def(s), p = w.period ?? 'week'
   const days = (n: number) => Array.from({ length: n }, (_, i) => addDays(today, i - n + 1))
   const dayName = (x: Day) => relDay(x, today)
@@ -75,7 +75,7 @@ export function valueOf(w: Widget, { entries, targets, today, t, habits, weightG
     }
     const at = (x: Day) => {
       const q = statsFor(entries, x)
-      return s === 'workouts' ? q.workouts : s === 'minutes' ? q.minutes : s === 'volume' ? q.volume : s === 'tasks' ? q.tasksDone : perDay.get(x) ?? 0
+      return s === 'workouts' ? q.workouts : s === 'minutes' ? q.minutes : s === 'volume' ? q.volume : s === 'tasks' ? q.tasksDone : s === 'focus' ? q.focus : perDay.get(x) ?? 0
     }
     const sum = (from: Day, n: number) => Array.from({ length: n }, (_, i) => addDays(from, i)).reduce((a, x) => a + (x > today ? 0 : at(x)), 0)
     const week = startOfWeek(today)
@@ -89,7 +89,7 @@ export function valueOf(w: Widget, { entries, targets, today, t, habits, weightG
     return {
       ...base, title: w.title || (muscle ? MUSCLES[muscle] : s === 'habitDays' ? habit.name : d.label), value, text: num(value, 1), goal: own ?? Math.max(1, Math.round(d.goal! * scale)), ownGoal: !!own, points,
       unit: value === 1 && d.unit.endsWith('s') ? d.unit.slice(0, -1) : d.unit,
-      go: s === 'habitDays' ? { route: { name: 'habit', id: habit.id } } : muscle ? { route: { name: 'muscle', muscle } } : s === 'tasks' ? { tab: 3 } : s === 'workouts' ? { tab: 3 } : { route: { name: 'progress' } },
+      go: s === 'habitDays' ? { route: { name: 'habit', id: habit.id } } : muscle ? { route: { name: 'muscle', muscle } } : s === 'focus' ? { route: { name: 'focus' } } : s === 'tasks' ? { tab: 3 } : s === 'workouts' ? { tab: 3 } : { route: { name: 'progress' } },
     }
   }
 
@@ -156,7 +156,7 @@ export function valueOf(w: Widget, { entries, targets, today, t, habits, weightG
       }
     }
     case 'weekStreak': case 'dayStreak': {
-      const n = s === 'weekStreak' ? weekStreak(entries, today) : streaks(entries, today).current
+      const n = s === 'weekStreak' ? weekStreak(entries, today) : streaks(entries, today, rest).current
       return { ...base, value: n, text: String(n), unit: `${n === 1 ? d.unit.slice(0, -1) : d.unit} in a row`, go: { tab: s === 'weekStreak' ? 4 : 3 } }
     }
     default: {
@@ -169,10 +169,10 @@ export function valueOf(w: Widget, { entries, targets, today, t, habits, weightG
       return {
         ...base, aside: last && dayName(last.day), value: last?.value, text: last ? num(last.value, digits) : '', goal: w.goal ?? d.goal, ownGoal: !!w.goal, line: true,
         note: last ? (Math.abs(diff) >= 10 ** -digits / 2 ? `${diff > 0 ? '+' : '−'}${num(Math.abs(diff), digits)} in 30 days` : undefined) : `Type “${EXAMPLE[s]}”`,
-        points: list.slice(-14).map((x) => ({ label: dayName(x.day), value: x.value })), go: { tab: 0 },
+        points: list.slice(-14).map((x) => ({ label: dayName(x.day), value: x.value })), go: s === 'mood' || s === 'energy' ? { route: { name: 'mood' } } : { tab: 0 },
       }
     }
   }
 }
-export const EXAMPLE: Partial<Record<StatId, string>> = { weight: 'weight 78kg', bodyfat: 'body fat 15%', steps: '8000 steps', rhr: 'rhr 55', hrv: 'hrv 70' }
+export const EXAMPLE: Partial<Record<StatId, string>> = { weight: 'weight 78kg', bodyfat: 'body fat 15%', steps: '8000 steps', rhr: 'rhr 55', hrv: 'hrv 70', mood: 'mood 4', energy: 'energy 3' }
 

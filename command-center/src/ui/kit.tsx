@@ -1,8 +1,9 @@
 import { CalendarClock, CircleCheck, Dumbbell, HeartPulse, ListChecks, NotebookPen, Utensils, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { metricValue, sumMacros, workoutSummary } from '../lib/parse'
+import { focusTopic, metricValue, sumMacros, workoutSummary } from '../lib/parse'
 import { ruleInline } from '../lib/repeat'
 import { relDay, type Day } from '../lib/time'
+import { useWide } from '../lib/wide'
 import { METRICS, type Entry, type Kind } from '../lib/types'
 
 export const KIND: Record<Kind, { label: string; Icon: LucideIcon }> = {
@@ -27,7 +28,7 @@ export function describe(e: Entry, today: Day): { title: string; detail: string 
     case 'workout': return { title: e.activity, detail: workoutSummary(e) || 'Completed' }
     case 'event': return { title: e.title, detail: `${relDay(e.day, today)}${e.time ? ` ${e.time}` : ', all day'}${e.repeat ? `, ${ruleInline(e.repeat)}` : ''}` }
     case 'task': return { title: e.title, detail: e.doneAt ? 'Completed' : `Priority ${e.pri}${e.hasDue ? `, due ${relDay(e.day, today)}` : ''}${e.repeat ? `, ${ruleInline(e.repeat)}` : ''}` }
-    case 'metric': return { title: METRICS[e.metric].label, detail: metricValue(e.metric, e.value) }
+    case 'metric': return { title: (e.metric === 'focus' && focusTopic(e.text)) || METRICS[e.metric].label, detail: metricValue(e.metric, e.value) }
     case 'note': return { title: e.title, detail: '' }
     case 'habit': return { title: e.title, detail: 'Habit done' }
   }
@@ -100,3 +101,7 @@ export function Segmented<T extends string>({ value, options, onChange, label }:
 }
 
 export const iconButton = 'press card grid size-11 shrink-0 place-items-center text-soft disabled:text-fill'
+
+/** Groups parts of a page into columns on a computer. On a phone it leaves no trace, and they stand in one list. */
+export const Col = ({ className = '', children }: { className?: string; children: ReactNode }) => (useWide() ? <div className={className}>{children}</div> : <>{children}</>)
+export const COLUMNS = 'grid grid-cols-2 items-start gap-x-7'

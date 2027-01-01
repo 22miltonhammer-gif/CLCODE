@@ -1,12 +1,15 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
 import { ChevronDown, ChevronUp, GripVertical, Minus, Plus } from 'lucide-react'
 import { tick } from '../lib/haptics'
-import { getState, setWidgets, uid, useStore } from '../lib/store'
+import { useMasonry } from '../lib/masonry'
+import { uid, useStore } from '../lib/store'
+import { useWide } from '../lib/wide'
 import { MUSCLES } from '../training/types'
 import { Button, Chips, Danger, field, pairs, Row, same, Screen, Stepper, Title, useDay, useNav, useTraining } from '../training/ui'
 import { Empty } from '../ui/kit'
 import type { ViewProps } from '../views/shared'
-import { BLOCKS, canTone, def, DEFAULT_WIDGETS, GALLERY, insert, looksOf, LOOKS, periodLabel, periodsOf, sizesOf, STATS, tidy, TONES, type StatId, type Widget } from './model'
+import { BLOCKS, canTone, def, GALLERY, insert, looksOf, LOOKS, periodLabel, periodsOf, sizesOf, STATS, tidy, TONES, type StatId, type Widget } from './model'
+import { resetWidgets, saveWidgets, useWidgets, widgetsNow } from './layout'
 import { valueOf } from './values'
 import { span, WidgetView } from './WidgetView'
 
@@ -29,7 +32,8 @@ const reorder = (ids: string[], id: string, to: string) => {
 }
 
 export function Customize() {
-  const { widgets } = useStore()
+  const widgets = useWidgets()
+  const wide = useWide()
   const nav = useNav()
   const props = useProps()
   const [removed, setRemoved] = useState<{ w: Widget; at: number }>()
@@ -69,6 +73,7 @@ export function Customize() {
     follow()
     d.raf = requestAnimationFrame(step)
   }
+  useMasonry(grid, wide)
   useLayoutEffect(() => {
     if (!drag.current) return
     for (const el of items()) {
@@ -100,18 +105,18 @@ export function Customize() {
     Object.assign(d.el.style, { transition: 'transform 220ms cubic-bezier(.2,.8,.2,1)', transform: '' })
     setTimeout(() => { Object.assign(d.el.style, { zIndex: '', transition: '' }) }, 230)
     setOrder(null)
-    setWidgets(d.order.map((id) => widgets.find((w) => w.id === id)!))
+    saveWidgets(d.order.map((id) => widgets.find((w) => w.id === id)!))
   }
 
-  const take = (w: Widget) => { tick(12); setRemoved({ w, at: widgets.indexOf(w) }); setWidgets(widgets.filter((x) => x.id !== w.id)) }
+  const take = (w: Widget) => { tick(12); setRemoved({ w, at: widgets.indexOf(w) }); saveWidgets(widgets.filter((x) => x.id !== w.id)) }
   return (
     <Screen title="Customize Today" aside={<button aria-label="Add widget" onClick={() => { tick(); nav.push({ name: 'addWidget' }) }} className="press card grid size-11 place-items-center"><Plus size={20} /></button>}
       footer={removed ? (
         <div role="status" className="flex items-center justify-between gap-3"><span className="min-w-0 truncate">{nameOf(removed.w)} removed</span>
-          <Button kind="plain" onClick={() => { setWidgets(widgets.toSpliced(removed.at, 0, removed.w)); setRemoved(undefined) }}>Undo</Button></div>
+          <Button kind="plain" onClick={() => { saveWidgets(widgets.toSpliced(removed.at, 0, removed.w)); setRemoved(undefined) }}>Undo</Button></div>
       ) : <Button className="w-full" onClick={() => nav.push({ name: 'addWidget' })}><Plus size={20} /> Add widget</Button>}>
       <p className="pb-3 text-[14px] text-mute">Tap a widget to change it. Drag it by the dots to move it.</p>
-      <div ref={grid} className="relative grid grid-flow-row-dense grid-cols-2 gap-2.5">
+      <div className="desk-box"><div ref={grid} className={`relative ${wide ? 'desk-grid' : 'grid grid-flow-row-dense grid-cols-2 gap-2.5'}`}>
         {widgets.map((w) => (
           <div key={w.id} data-id={w.id} className={`relative ${span(w)}`} style={{ order: order ? order.indexOf(w.id) : undefined }}>
             <Still w={w} props={props} />
@@ -120,26 +125,27 @@ export function Customize() {
               <span className="grid size-7 place-items-center rounded-full border border-fill bg-line shadow-[0_2px_8px_rgba(0,0,0,.5)]"><Minus size={16} strokeWidth={3} /></span>
             </button>
             <button aria-label={`Move ${nameOf(w)}`} onPointerDown={(e) => down(e, w.id)} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
-              onKeyDown={(e) => { const i = widgets.indexOf(w), n = e.key === 'ArrowUp' ? i - 1 : e.key === 'ArrowDown' ? i + 1 : -1; if (n >= 0 && n < widgets.length) { e.preventDefault(); setWidgets(widgets.toSpliced(i, 1).toSpliced(n, 0, w)) } }}
+              onKeyDown={(e) => { const i = widgets.indexOf(w), n = e.key === 'ArrowUp' ? i - 1 : e.key === 'ArrowDown' ? i + 1 : -1; if (n >= 0 && n < widgets.length) { e.preventDefault(); saveWidgets(widgets.toSpliced(i, 1).toSpliced(n, 0, w)) } }}
               className="absolute right-0 top-0 grid size-11 touch-none place-items-center">
               <span className="grid size-8 place-items-center rounded-[10px] bg-line text-fg"><GripVertical size={18} /></span>
             </button>
           </div>
         ))}
-      </div>
+      </div></div>
       {!widgets.length && <Empty>No widgets left. Add one, or go back to the standard page.</Empty>}
-      <Danger solid className="mt-6 w-full" sure="Tap again to reset the page" onClick={() => { setRemoved(undefined); setWidgets(DEFAULT_WIDGETS) }}>Back to the standard page</Danger>
+      <Danger solid className="mt-6 w-full" sure="Tap again to reset the page" onClick={() => { setRemoved(undefined); resetWidgets() }}>Back to the standard page</Danger>
     </Screen>
   )
 }
 
 export function AddWidget() {
-  const { widgets } = useStore()
+  const widgets = useWidgets()
+  const wide = useWide()
   const nav = useNav()
   const props = useProps()
   const add = (w: Omit<Widget, 'id'>) => {
     const made = tidy({ ...w, id: uid() })
-    setWidgets(insert(getState().widgets, made))
+    saveWidgets(insert(widgetsNow(), made))
     return made.id
   }
   const own = () => nav.replace({ name: 'widget', id: add({ type: 'stat', stat: 'kcal', look: 'ring', size: 'small' }) })
@@ -151,7 +157,7 @@ export function AddWidget() {
       {GALLERY.map(({ title, list }) => (
         <section key={title} className="mt-6">
           <Title>{title}</Title>
-          <div className="grid grid-flow-row-dense grid-cols-2 gap-2.5">
+          <div className={`grid grid-flow-row-dense gap-2.5 ${wide ? 'grid-cols-4' : 'grid-cols-2'}`}>
             {list.map((g, i) => {
               const w = tidy({ ...g, id: `${title}${i}` })
               // Blocks are the same wherever they stand, so one of each is enough.
@@ -174,7 +180,9 @@ export function AddWidget() {
 
 const GROUPS = ['Food', 'Training', 'Body', 'Habits'] as const
 export function WidgetPage({ id }: { id: string }) {
-  const { widgets, habits, weightGoal } = useStore()
+  const { habits, weightGoal, rest } = useStore()
+  const widgets = useWidgets()
+  const wide = useWide()
   const { t, find, targets } = useTraining()
   const { entries, today } = useDay()
   const nav = useNav()
@@ -183,13 +191,13 @@ export function WidgetPage({ id }: { id: string }) {
   const w = widgets[at]
   const [group, setGroup] = useState<(typeof GROUPS)[number]>(w?.stat ? def(w.stat).group : 'Food')
   if (!w) return <Screen title="Widget"><Empty>This widget is no longer on the page.</Empty></Screen>
-  const set = (x: Partial<Widget>) => setWidgets(getState().widgets.map((y) => (y.id === id ? tidy({ ...y, ...x }) : y)))
+  const set = (x: Partial<Widget>) => saveWidgets(widgetsNow().map((y) => (y.id === id ? tidy({ ...y, ...x }) : y)))
   const s = w.stat
-  const v = s && valueOf(w, { entries, targets, today, t, habits, weightGoal })
-  const shift = (n: number) => setWidgets(widgets.toSpliced(at, 1).toSpliced(at + n, 0, w))
+  const v = s && valueOf(w, { entries, targets, today, t, habits, weightGoal, rest })
+  const shift = (n: number) => saveWidgets(widgets.toSpliced(at, 1).toSpliced(at + n, 0, w))
   const side = 'press flex min-h-12 flex-1 items-center justify-center gap-1.5 rounded-[14px] bg-line font-semibold disabled:opacity-35'
   return (
-    <Screen title={nameOf(w)} footer={<div className="flex gap-2"><Danger solid className="flex-1" sure="Tap again" onClick={() => { nav.pop(); setWidgets(widgets.filter((x) => x.id !== id)) }}>Remove</Danger><Button className="flex-1" onClick={nav.pop}>Done</Button></div>}>
+    <Screen title={nameOf(w)} footer={<div className="flex gap-2"><Danger solid className="flex-1" sure="Tap again" onClick={() => { nav.pop(); saveWidgets(widgets.filter((x) => x.id !== id)) }}>Remove</Danger><Button className="flex-1" onClick={nav.pop}>Done</Button></div>}>
       <div className={w.size === 'small' ? 'mx-auto w-[calc(50%-5px)]' : ''}><Still w={w} props={props} /></div>
       {s && <>
         <Title>Shows</Title>
@@ -204,7 +212,7 @@ export function WidgetPage({ id }: { id: string }) {
         {periodsOf(s).length > 0 && <><Title>Period</Title><Chips name="Period" options={periodsOf(s).map((p) => [p, periodLabel(s, p)] as const)} value={[w.period!]} onChange={(period) => set({ period, goal: def(s).sort === 'total' ? undefined : w.goal })} /></>}
         {looksOf(s).length > 1 && <><Title>Look</Title><Chips name="Look" options={looksOf(s).map((l) => [l, LOOKS[l]] as const)} value={[w.look!]} onChange={(look) => set({ look })} /></>}
       </>}
-      {sizesOf(w).length > 1 && <><Title>Size</Title><Chips name="Size" options={[['small', 'Half width'], ['wide', 'Full width']]} value={[w.size]} onChange={(size) => set({ size })} /></>}
+      {sizesOf(w).length > 1 && <><Title>Size</Title><Chips name="Size" options={wide ? [['small', 'One column'], ['wide', 'Two columns']] : [['small', 'Half width'], ['wide', 'Full width']]} value={[w.size]} onChange={(size) => set({ size })} /></>}
       {canTone(w) && <><Title>Colour</Title><Chips name="Colour" options={pairs(TONES)} value={[w.tone ?? 'dark']} onChange={(tone) => set({ tone })} /></>}
       {s && v && def(s).step && w.look !== 'number' && <>
         <Title aside={w.goal ? 'Only for this widget' : def(s).sort === 'daily' || (s === 'workouts' && w.period === 'week') ? 'From Settings' : 'Suggested'}>Goal</Title>

@@ -1,14 +1,14 @@
 import { sumMacros } from './parse'
 import { dueDay, occurrence, repeats } from './repeat'
-import { addDays, dayOf, startOfWeek, toEpoch, type Day } from './time'
+import { addDays, dayOf, startOfWeek, toEpoch, weekday, type Day } from './time'
 import type { Entry, Food, Macros, Metric, MetricName, Task, Targets } from './types'
 
 export type DayStats = {
   macros: Macros; meals: number; workouts: number; minutes: number; volume: number
-  tasksDone: number; metrics: number; water: number; any: boolean
+  tasksDone: number; metrics: number; water: number; focus: number; any: boolean
 }
 const EMPTY: DayStats = {
-  macros: { kcal: 0, p: 0, c: 0, f: 0 }, meals: 0, workouts: 0, minutes: 0, volume: 0, tasksDone: 0, metrics: 0, water: 0, any: false,
+  macros: { kcal: 0, p: 0, c: 0, f: 0 }, meals: 0, workouts: 0, minutes: 0, volume: 0, tasksDone: 0, metrics: 0, water: 0, focus: 0, any: false,
 }
 
 let cache: { entries: Entry[]; days: Map<Day, DayStats> } | null = null
@@ -37,6 +37,7 @@ function index(entries: Entry[]) {
       const s = at(e.day)
       s.metrics++
       if (e.metric === 'water') s.water += e.value
+      if (e.metric === 'focus') s.focus += e.value
     }
     else if (e.kind === 'note' || e.kind === 'habit') at(e.day)
     else if (e.kind === 'task' && e.doneAt) at(dayOf(e.doneAt)).tasksDone++
@@ -47,18 +48,20 @@ function index(entries: Entry[]) {
 export const statsFor = (entries: Entry[], day: Day) => index(entries).get(day) ?? EMPTY
 export const loggedDays = (entries: Entry[]) => index(entries)
 
-/** Consecutive logged days. Today only counts once something is logged, and doesn't break the run before that. */
-export function streaks(entries: Entry[], today: Day) {
+/**
+ * Consecutive logged days. Today only counts once something is logged, and doesn't break the run before that.
+ * `rest` is how many days a calendar week may be missed without ending a run. Missed days never add to it.
+ */
+export function streaks(entries: Entry[], today: Day, rest = 0) {
   const days = index(entries)
-  let current = 0
-  for (let d = days.has(today) ? today : addDays(today, -1); days.has(d); d = addDays(d, -1)) current++
-  let best = 0, run = 0, prev = ''
-  for (const d of [...days.keys()].filter((k) => k <= today).sort()) {
-    run = prev && addDays(prev, 1) === d ? run + 1 : 1
-    best = Math.max(best, run)
-    prev = d
+  const first = [...days.keys()].reduce((a, b) => (b < a ? b : a), today)
+  let best = 0, run = 0, missed = 0
+  for (let d = first; d <= today; d = addDays(d, 1)) {
+    if (weekday(d) === 0) missed = 0
+    if (days.has(d)) best = Math.max(best, ++run)
+    else if (d !== today && run && ++missed > rest) run = 0
   }
-  return { current, best }
+  return { current: run, best }
 }
 
 /** Oldest first, ending with the current week. */

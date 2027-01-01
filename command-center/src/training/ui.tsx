@@ -1,9 +1,10 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { enter } from '../ui/motion'
-import { ChevronLeft, Minus, Plus } from 'lucide-react'
+import { ChevronLeft, Minus, Plus, X } from 'lucide-react'
 import { tick } from '../lib/haptics'
 import { useStore } from '../lib/store'
-import type { Entry } from '../lib/types'
+import type { Draft, Entry } from '../lib/types'
+import { useWide } from '../lib/wide'
 import { LIBRARY } from './library'
 import { finder } from './data'
 import { EQUIPMENT, MUSCLES, type Equipment, type Exercise, type Item, type Muscle, type Workout } from './types'
@@ -18,12 +19,22 @@ export type Route =
   | { name: 'session'; id: string } | { name: 'summary'; id: string } | { name: 'muscle'; muscle: Muscle }
   | { name: 'customize' } | { name: 'addWidget' } | { name: 'widget'; id: string }
   | { name: 'habit'; id: string } | { name: 'editHabit'; id?: string } | { name: 'weightGoal' }
+  | { name: 'meals'; day: string } | { name: 'meal'; id: string } | { name: 'search' } | { name: 'review'; week?: string } | { name: 'focus'; topic?: string } | { name: 'mood' }
+  | { name: 'newEvent'; day: string; time?: string; end?: string } | { name: 'keys' }
 export type Nav = { push: (r: Route) => void; pop: () => void; replace: (r: Route) => void; home: () => void }
 export const NavContext = createContext<Nav>(null!)
 export const useNav = () => useContext(NavContext)
 
-/** Everything logged, sessions included, and the day it is. */
-export const DayContext = createContext<{ entries: Entry[]; today: string }>(null!)
+/** How many pages lie under this one. */
+export const Level = createContext(0)
+
+/** Everything logged, sessions included, the day it is, and what can be done with an entry. */
+export const DayContext = createContext<{
+  entries: Entry[]; today: string
+  log: (d: Draft) => void; open: (e: Entry) => void
+  /** Shows a message with an Undo button. */
+  say: (text: string, undo: () => void) => void
+}>(null!)
 export const useDay = () => useContext(DayContext)
 
 export function useTraining() {
@@ -37,12 +48,14 @@ export function useTraining() {
 export function Screen({ title, children, footer, aside, onBack }: { title: string; children: ReactNode; footer?: ReactNode; aside?: ReactNode; onBack?: () => void }) {
   const nav = useNav()
   const { error } = useStore()
+  const Icon = useWide() && !useContext(Level) ? X : ChevronLeft
   const page = useRef<HTMLDivElement>(null)
   const list = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => enter(list.current!), [])
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null
-    page.current!.focus({ preventScroll: true })
+    // A field that wants the focus keeps it.
+    if (!page.current!.contains(before)) page.current!.focus({ preventScroll: true })
     return () => before?.focus?.({ preventScroll: true })
   }, [])
   return (
@@ -50,7 +63,7 @@ export function Screen({ title, children, footer, aside, onBack }: { title: stri
       className="absolute inset-0 flex flex-col bg-bg pt-[env(safe-area-inset-top)] outline-none"
       onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); (onBack ?? nav.pop)() } }}>
       <header className="flex h-14 shrink-0 items-center gap-1 pl-1.5 pr-3">
-        <button onClick={() => { tick(); (onBack ?? nav.pop)() }} aria-label="Back" className="press grid size-11 shrink-0 place-items-center"><ChevronLeft size={26} /></button>
+        <button onClick={() => { tick(); (onBack ?? nav.pop)() }} aria-label="Back" className="press grid size-11 shrink-0 place-items-center"><Icon size={Icon === X ? 22 : 26} /></button>
         <h2 className="min-w-0 flex-1 truncate text-[22px] font-bold leading-7 tracking-tight">{title}</h2>
         {aside}
       </header>

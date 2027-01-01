@@ -1,15 +1,17 @@
 import { useRef, type PointerEvent, type ReactNode } from 'react'
 import { Trash2 } from 'lucide-react'
 import { tick } from '../lib/haptics'
+import { useWide } from '../lib/wide'
 
 const TRIGGER = 96
 
-/** Drag left to delete. Moves the DOM node directly so a drag never re-renders. */
+/** Drag left to delete; with a mouse there is a button. Moves the DOM node directly so a drag never re-renders. */
 export function SwipeRow({ children, onDelete }: { children: ReactNode; onDelete: () => void }) {
   const row = useRef<HTMLDivElement>(null)
   const back = useRef<HTMLDivElement>(null)
   const drag = useRef<{ x: number; dx: number; on: boolean; armed: boolean } | null>(null)
   const moved = useRef(false)
+  const wide = useWide()
 
   const place = (dx: number, ms: number) => {
     const el = row.current!
@@ -54,7 +56,7 @@ export function SwipeRow({ children, onDelete }: { children: ReactNode; onDelete
     }
   }
   return (
-    <div data-swipe-row className="relative mb-2 overflow-hidden rounded-[16px]">
+    <div data-swipe-row className="group relative mb-2 overflow-hidden rounded-[16px]">
       <div ref={back} aria-hidden style={{ visibility: 'hidden', backgroundColor: '#3a1512', color: '#ff8a80' }}
         className="absolute inset-px flex rounded-[15px] items-center justify-end gap-1.5 pr-4 text-[14px] font-semibold">
         <Trash2 size={18} /> Delete
@@ -62,7 +64,13 @@ export function SwipeRow({ children, onDelete }: { children: ReactNode; onDelete
       <div ref={row} className="card relative touch-pan-y overflow-hidden"
         onPointerDown={down} onPointerMove={move} onPointerUp={() => end(false)} onPointerCancel={() => end(true)}
         onClickCapture={(e) => { if (moved.current) { e.stopPropagation(); e.preventDefault(); moved.current = false } }}>
-        {children}
+        {wide ? (
+          <div className="flex">
+            <div className="min-w-0 flex-1">{children}</div>
+            <button aria-label="Delete" title="Delete" onPointerDown={(e) => e.stopPropagation()} onClick={onDelete}
+              className="grid w-10 shrink-0 place-items-center text-mute opacity-0 transition-opacity hover:text-[#ff8a80] focus-visible:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100"><Trash2 size={17} /></button>
+          </div>
+        ) : children}
       </div>
     </div>
   )

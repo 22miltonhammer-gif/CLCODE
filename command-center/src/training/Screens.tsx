@@ -4,7 +4,14 @@ import { ExercisePage, Library, NewExercise } from './Library'
 import { History, Quick, SessionPage } from './Log'
 import { PlanPage } from './Plan'
 import { Player, Summary } from './Player'
-import type { Route } from './ui'
+import { Level, type Route } from './ui'
+import { Keys } from '../desk/Keys'
+import { FocusPage } from '../extras/Focus'
+import { MealPage, MealsPage } from '../extras/Meals'
+import { MoodPage } from '../extras/Mood'
+import { NewEvent } from '../extras/NewEvent'
+import { ReviewPage } from '../extras/Review'
+import { SearchPage } from '../extras/Search'
 import { EditHabit, HabitPage } from '../habits/Habits'
 import { WeightGoalPage } from '../views/Weight'
 import { AddWidget, Customize, WidgetPage } from '../widgets/Customize'
@@ -31,13 +38,32 @@ function page(r: Route): ReactNode {
     case 'habit': return <HabitPage id={r.id} />
     case 'editHabit': return <EditHabit id={r.id} />
     case 'weightGoal': return <WeightGoalPage />
+    case 'meals': return <MealsPage day={r.day} />
+    case 'meal': return <MealPage id={r.id} />
+    case 'search': return <SearchPage />
+    case 'review': return <ReviewPage week={r.week} />
+    case 'focus': return <FocusPage topic={r.topic} />
+    case 'mood': return <MoodPage />
+    case 'newEvent': return <NewEvent {...r} />
+    case 'keys': return <Keys />
     case 'customize': return <Customize />
     case 'addWidget': return <AddWidget />
     case 'widget': return <WidgetPage key={r.id} id={r.id} />
   }
 }
 
-/** Pages opened from the Training tab. Lower ones stay mounted, so going back finds them as they were. */
-export const Screens = ({ stack }: { stack: Route[] }) => stack.map((r, i) => (
-  <div key={`${i} ${r.name}`} className="page absolute inset-0 z-20" inert={i < stack.length - 1}>{page(r)}</div>
+/* On a computer these would be lost by a click that missed the window. */
+const KEEP = new Set<Route['name']>(['editWorkout', 'newExercise', 'editHabit', 'setup', 'player', 'newEvent'])
+/** These need more room than the others. */
+const BIG = new Set<Route['name']>(['customize', 'addWidget', 'review'])
+
+/** These are as tall as what's in them. */
+const FIT = new Set<Route['name']>(['newEvent', 'focus', 'meal', 'keys', 'weightGoal', 'mood'])
+
+/** Pages opened over the tabs. Lower ones stay mounted, so going back finds them as they were. `under` is set while a sheet covers them. */
+export const Screens = ({ stack, under }: { stack: Route[]; under: boolean }) => stack.map((r, i) => (
+  <div key={`${i} ${r.name}`} className="page absolute inset-0 z-20" data-size={BIG.has(r.name) ? 'big' : FIT.has(r.name) ? 'fit' : undefined} data-top={i === stack.length - 1 || undefined} inert={i < stack.length - 1 || under}
+    onClick={(e) => { if (e.target === e.currentTarget && !KEEP.has(r.name)) e.currentTarget.querySelector<HTMLElement>('[aria-label=Back]')?.click() }}>
+    <Level value={i}>{page(r)}</Level>
+  </div>
 ))

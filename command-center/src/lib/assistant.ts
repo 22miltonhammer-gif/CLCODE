@@ -32,7 +32,7 @@ export function snapshot(entries: Entry[], today: string, t: Targets, now: numbe
   group('Training, last 14 days', entries.filter((e) => e.kind === 'workout' && e.day > addDays(today, -14) && e.day <= today)
     .sort((a, b) => a.day.localeCompare(b.day)).slice(-14).map((e) => e.kind === 'workout' ? `${longDate(e.day)}: ${[e.activity, workoutSummary(e)].filter(Boolean).join(', ')}` : ''))
   group('Earlier days', Array.from({ length: 6 }, (_, i) => addDays(today, i - 6)).filter((d) => statsFor(entries, d).any).map((d) => `${longDate(d)}: ${macros(d)}`))
-  group('Body', (Object.keys(METRICS) as MetricName[]).filter((m) => m !== 'water').flatMap((m) => {
+  group('Body', (Object.keys(METRICS) as MetricName[]).filter((m) => !['water', 'mood', 'energy', 'focus'].includes(m)).flatMap((m) => {
     const all = series(entries, m)
     const last = all.at(-1)
     return last ? [`${METRICS[m].label}: ${all.slice(-4).map((e) => `${metricValue(m, e.value)} (${longDate(e.day)})`).join(', ')}`] : []

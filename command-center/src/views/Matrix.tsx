@@ -1,7 +1,9 @@
 import { memo } from 'react'
+import { ReviewCard } from '../extras/Review'
+import { useStore } from '../lib/store'
 import { HabitCards, Weeks } from '../habits/Habits'
 import { Bars } from '../ui/Charts'
-import { Card, Empty } from '../ui/kit'
+import { Card, Col, COLUMNS, Empty } from '../ui/kit'
 import { minutesLabel } from '../lib/parse'
 import { habit, loggedDays, statsFor, streaks, weeks, type DayStats } from '../lib/stats'
 import { addDays, isDay, MONTHS, shortDate, YEAR, type Day } from '../lib/time'
@@ -41,8 +43,10 @@ function Habit({ label, entries, today, test }: { label: string; entries: Entry[
   )
 }
 
-export const Matrix = memo(function Matrix({ entries, targets, today }: ViewProps) {
-  const { current, best } = streaks(entries, today)
+export const Matrix = memo(function Matrix(props: ViewProps) {
+  const { entries, targets, today } = props
+  const { rest } = useStore()
+  const { current, best } = streaks(entries, today, rest)
   const wk = weeks(entries, today, 12)
   const active = Array.from({ length: 30 }, (_, i) => statsFor(entries, addDays(today, -i))).filter((d) => d.any).length
   const habits: [string, (d: DayStats) => boolean][] = [
@@ -55,7 +59,7 @@ export const Matrix = memo(function Matrix({ entries, targets, today }: ViewProp
     wk.map((w, i) => ({ label: i === 11 ? 'This week' : `Week of ${shortDate(w.start)}`, value: f(w) }))
   const volume = points((w) => w.volume)
   return (
-    <>
+    <Col className={COLUMNS}><Col>
       <dl className="grid grid-cols-3 gap-2.5">
         {([['Streak', current, 'days'], ['Best streak', best, 'days'], ['Last 30 days', active, 'logged']] as const).map(([label, v, unit], i) => (
           <div key={label} className={`flex flex-col rounded-[16px] p-3 ${i ? 'card' : 'border border-hot bg-hot text-black'}`}>
@@ -67,11 +71,13 @@ export const Matrix = memo(function Matrix({ entries, targets, today }: ViewProp
         ))}
       </dl>
       <Year entries={entries} today={today} />
+      <div className="mt-2.5"><ReviewCard {...props} /></div>
       <div className="mt-2.5 grid grid-cols-2 gap-2.5">
         {habits.map(([label, test]) => <Habit key={label} label={label} entries={entries} today={today} test={test} />)}
       </div>
       <HabitCards entries={entries} today={today} />
-      <div className="mt-6 space-y-2.5">
+      </Col>
+      <div className="mt-6 space-y-2.5 desk:mt-0">
         <Card title="Weekly consistency" aside="12 weeks">
           <Bars name="Days logged per week" max={7} format={(v) => `${v} of 7 days`} points={points((w) => w.logged)} />
         </Card>
@@ -85,6 +91,6 @@ export const Matrix = memo(function Matrix({ entries, targets, today }: ViewProp
           <Bars name="Tasks completed per week" format={(v) => `${v} ${v === 1 ? 'task' : 'tasks'}`} points={points((w) => w.tasks)} />
         </Card>
       </div>
-    </>
+    </Col>
   )
 })

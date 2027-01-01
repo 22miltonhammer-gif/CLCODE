@@ -1,9 +1,13 @@
 import { memo, useState } from 'react'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { EntryRow } from '../ui/EntryRow'
-import { Empty, iconButton, Ring, Section } from '../ui/kit'
+import { Bars } from '../ui/Charts'
+import { Card, Col, COLUMNS, Empty, iconButton, Ring, Section } from '../ui/kit'
 import { metricValue } from '../lib/parse'
 import { mealsOn, series, statsFor } from '../lib/stats'
+import { useWide } from '../lib/wide'
+import { tick } from '../lib/haptics'
+import { Button, useNav } from '../training/ui'
 import { addDays, relDay } from '../lib/time'
 import { METRICS, type MetricName } from '../lib/types'
 import type { ViewProps } from './shared'
@@ -29,13 +33,17 @@ const OTHERS: MetricName[] = ['hrv', 'rhr', 'steps', 'bodyfat']
 
 export const Fuel = memo(function Fuel({ entries, targets, today, latest, onOpen, onDelete }: ViewProps) {
   const [back, setBack] = useState(0)
+  const nav = useNav()
   const day = addDays(today, -back)
   const { macros } = statsFor(entries, day)
   const meals = mealsOn(entries, day)
   const others = OTHERS.map((m) => ({ m, last: series(entries, m).at(-1) })).filter((o) => o.last)
   const kcalLeft = targets.kcal - macros.kcal
+  const wide = useWide()
+  const fortnight = Array.from({ length: 14 }, (_, i) => { const d = addDays(day, i - 13); return { label: relDay(d, today), value: statsFor(entries, d).macros.kcal } })
+  const chart = fortnight.some((p) => p.value) && <Card title="Calories" aside="14 days" className="mt-6"><Bars name="Calories per day" format={(v) => `${v.toLocaleString('en-GB')} kcal`} points={fortnight} /></Card>
   return (
-    <>
+    <Col className={COLUMNS}><Col>
       <div className="flex items-center justify-between">
         <button className={iconButton} aria-label="Previous day" onClick={() => setBack(back + 1)}><ChevronLeft size={20} /></button>
         <h2 className="text-[20px] font-bold tracking-tight">{relDay(day, today)}</h2>
@@ -56,6 +64,7 @@ export const Fuel = memo(function Fuel({ entries, targets, today, latest, onOpen
         <Bar label="Carbs" value={macros.c} target={targets.c} unit="g" />
         <Bar label="Fat" value={macros.f} target={targets.f} unit="g" />
       </section>
+      </Col><Col className="row-span-2 [&>section:first-child]:mt-0">
       <WeightSection entries={entries} today={today} />
       {others.length > 0 && (
         <Section title="Body stats">
@@ -69,12 +78,16 @@ export const Fuel = memo(function Fuel({ entries, targets, today, latest, onOpen
           </div>
         </Section>
       )}
+      {wide && chart}
+      </Col><Col>
       <Section title="Meals" aside={meals.length > 0 && `${meals.length} logged`}>
         {meals.map((e) => (
           <EntryRow key={e.id} entry={e} today={today} time={e.time ?? ''} land={e.id === latest} onOpen={() => onOpen(e)} onDelete={() => onDelete(e)} />
         ))}
         {!meals.length && <Empty>No food logged {back ? 'that day' : 'yet today'}.</Empty>}
+        <Button kind="plain" className="w-full" onClick={() => { tick(); nav.push({ name: 'meals', day }) }}><Plus size={18} /> Add a saved or earlier meal</Button>
       </Section>
-    </>
+      {!wide && chart}
+    </Col></Col>
   )
 })

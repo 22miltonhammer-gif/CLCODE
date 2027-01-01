@@ -34,6 +34,7 @@ function TaskRow({ task, today, onOpen, onDelete }: { task: Task; today: Day; on
               {late ? 'Overdue, ' : 'Due '}{late ? relInline(task.day, today) : 'today'}{task.time ? ` ${task.time}` : ''}{task.repeat && `, ${ruleInline(task.repeat)}`}
             </span>
           )}
+          {!!task.steps?.length && !done && <span className="block text-[13px] leading-[17px] text-mute">{task.steps.filter((s) => s.done).length} of {task.steps.length} {task.steps.length === 1 ? 'step' : 'steps'}</span>}
         </button>
         {!done && (
           <button aria-label={`Priority ${task.pri}. Change`} className="press grid w-12 shrink-0 place-items-center"

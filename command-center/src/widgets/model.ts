@@ -4,6 +4,7 @@ import { MUSCLE_IDS, type Muscle } from '../training/types'
 export const BLOCKS = {
   summary: 'Summary', goals: 'Daily goals', tasks: 'Priority queue', log: 'Today’s log', upcoming: 'Coming up', water: 'Water glass',
   habits: 'Habits', macros: 'Macros', workout: 'Today’s workout', muscles: 'Top muscles', body: 'Body map',
+  mood: 'How you feel', focus: 'Focus timer', review: 'This week',
 } as const
 export type BlockId = keyof typeof BLOCKS
 
@@ -39,10 +40,13 @@ export const STATS = {
   steps: { label: 'Steps', group: 'Body', sort: 'latest', unit: 'steps', goal: 10000, step: 500 },
   rhr: { label: 'Resting pulse', group: 'Body', sort: 'latest', unit: 'bpm' },
   hrv: { label: 'HRV', group: 'Body', sort: 'latest', unit: 'ms' },
+  mood: { label: 'Mood', group: 'Body', sort: 'latest', unit: 'of 5' },
+  energy: { label: 'Energy', group: 'Body', sort: 'latest', unit: 'of 5' },
   dayStreak: { label: 'Day streak', group: 'Habits', sort: 'pick', unit: 'days' },
   habitStreak: { label: 'Habit streak', group: 'Habits', sort: 'pick', unit: '' },
   habitDays: { label: 'Habit days', group: 'Habits', sort: 'total', unit: 'days', goal: 7, step: 1 },
   tasks: { label: 'Tasks done', group: 'Habits', sort: 'total', unit: 'tasks', goal: 15, step: 1 },
+  focus: { label: 'Focus time', group: 'Habits', sort: 'total', unit: 'min', goal: 300, step: 15 },
 } as const satisfies Record<string, Def>
 export type StatId = keyof typeof STATS
 export const def = (s: StatId): Def => STATS[s]
@@ -97,7 +101,7 @@ const stat = (s: StatId, look: Look = 'number', size: Size = 'small', more: Part
 const block = (type: BlockId, size: Size = 'wide'): Preset => ({ type, size })
 /** Ready to add as they are. */
 export const GALLERY: { title: string; list: Preset[] }[] = [
-  { title: 'Overview', list: [block('summary')] },
+  { title: 'Overview', list: [block('summary'), block('review')] },
   { title: 'Training', list: [
     stat('mostTrained'), stat('strongest', 'number', 'small', { tone: 'orange' }), block('workout'), stat('leastTrained'), stat('weekStreak'), block('body', 'small'), stat('workouts', 'chart'),
     block('muscles'), stat('minutes', 'chart'), stat('sets', 'ring'), stat('volume', 'chart'), stat('record'),
@@ -107,8 +111,8 @@ export const GALLERY: { title: string; list: Preset[] }[] = [
     stat('kcal', 'ring'), stat('kcalLeft', 'number', 'small', { tone: 'orange' }), block('macros'), stat('protein', 'ring'), stat('kcal', 'chart', 'small', { period: 'week' }),
     stat('carbs', 'bar'), stat('fat', 'bar'), block('water'),
   ] },
-  { title: 'Body', list: [stat('weight', 'chart', 'wide'), stat('weightGoal', 'ring'), stat('steps', 'ring'), stat('bodyfat', 'chart'), stat('rhr', 'chart'), stat('hrv', 'chart')] },
-  { title: 'Day and tasks', list: [block('goals'), block('habits'), block('upcoming', 'small'), stat('dayStreak'), stat('habitStreak', 'number', 'small', { tone: 'orange' }), stat('habitDays', 'ring'), stat('tasks', 'chart'), block('tasks'), block('log')] },
+  { title: 'Body', list: [stat('weight', 'chart', 'wide'), stat('weightGoal', 'ring'), stat('steps', 'ring'), stat('bodyfat', 'chart'), stat('rhr', 'chart'), stat('hrv', 'chart'), block('mood'), stat('mood', 'chart'), stat('energy', 'chart')] },
+  { title: 'Day and tasks', list: [block('goals'), block('habits'), block('upcoming', 'small'), stat('dayStreak'), stat('habitStreak', 'number', 'small', { tone: 'orange' }), stat('habitDays', 'ring'), stat('tasks', 'chart'), block('focus'), stat('focus', 'chart'), block('tasks'), block('log')] },
 ]
 
 /** The Today page before anything is changed. */
@@ -116,6 +120,15 @@ export const DEFAULT_WIDGETS: Widget[] = [
   { id: 'goals', ...block('goals') }, { id: 'water', ...block('water') },
   { id: 'training', ...stat('workouts', 'chart', 'small', { title: 'Training' }) }, { id: 'protein', ...stat('protein', 'ring') },
   { id: 'habits', ...block('habits') }, { id: 'tasks', ...block('tasks') }, { id: 'log', ...block('log') },
+].map((w) => tidy(w))
+
+/** The Today page on a computer before anything is changed. */
+export const DEFAULT_DESK: Widget[] = [
+  { id: 'goals', ...block('goals') }, { id: 'summary', ...block('summary') },
+  { id: 'training', ...stat('workouts', 'chart', 'small', { title: 'Training' }) }, { id: 'protein', ...stat('protein', 'ring') },
+  { id: 'upcoming', ...block('upcoming', 'small') }, { id: 'streak', ...stat('dayStreak') },
+  { id: 'tasks', ...block('tasks') }, { id: 'habits', ...block('habits') }, { id: 'log', ...block('log') }, { id: 'mood', ...block('mood') },
+  { id: 'workout', ...block('workout') }, { id: 'focus', ...block('focus') }, { id: 'review', ...block('review') },
 ].map((w) => tidy(w))
 
 /** New widgets go above the two long lists, where they can be seen. */

@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { Download, LayoutGrid, Upload } from 'lucide-react'
+import { Download, LayoutGrid, MonitorDown, Upload } from 'lucide-react'
+import { tick } from '../lib/haptics'
+import { useInstall } from '../lib/install'
 import { screenReport } from '../lib/screen'
-import { backup, eraseAll, restore, setName, setTargets } from '../lib/store'
+import { backup, eraseAll, restore, setName, setRest, setTargets, useStore } from '../lib/store'
 import { dayOf } from '../lib/time'
 import type { Targets } from '../lib/types'
+import { useWide } from '../lib/wide'
 import { checkUpdate, restart, signIn, type UpdateState } from '../lib/update'
 import { useNav } from '../training/ui'
 import { Sheet } from './Sheet'
@@ -53,6 +56,9 @@ async function exportBackup() {
 
 export function SettingsSheet({ targets, name, count, onClose }: { targets: Targets; name: string; count: number; onClose: () => void }) {
   const nav = useNav()
+  const { rest } = useStore()
+  const wide = useWide()
+  const install = useInstall()
   const file = useRef<HTMLInputElement>(null)
   const [message, setMessage] = useState('')
   const [confirming, setConfirming] = useState(false)
@@ -77,11 +83,12 @@ export function SettingsSheet({ targets, name, count, onClose }: { targets: Targ
           className="h-11 min-w-0 flex-1 bg-transparent text-right text-[17px] font-semibold outline-none placeholder:text-mute" />
       </label>
       <button onClick={() => { onClose(); nav.push({ name: 'customize' }) }} className="press mx-5 mt-2 flex h-[52px] w-[calc(100%-40px)] items-center gap-2 rounded-[16px] border border-line bg-bg px-4 font-medium"><LayoutGrid size={18} className="text-hot-text" aria-hidden /> Customize Today</button>
+      {wide && install && <button onClick={install} className="press mx-5 mt-2 flex h-[52px] w-[calc(100%-40px)] items-center gap-2 rounded-[16px] border border-line bg-bg px-4 font-medium"><MonitorDown size={18} className="text-hot-text" aria-hidden /> Install Comet as an app</button>}
       <h3 className="px-5 pt-5 text-[17px] font-bold">Targets</h3>
       <div className="mx-5 mt-2 grid grid-cols-2 gap-2">
         {FIELDS.map(([key, label, unit]) => (
-          <label key={key} className="flex h-[52px] items-center gap-1 rounded-[14px] border border-line bg-bg px-3">
-            <span className="flex-1 text-[15px]">{label}</span>
+          <label key={key} className="flex h-[52px] min-w-0 items-center gap-1 rounded-[14px] border border-line bg-bg px-3">
+            <span className="min-w-0 flex-1 truncate text-[15px]">{label}</span>
             <input key={targets[key]} defaultValue={targets[key]} inputMode="decimal" enterKeyHint="done"
               onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }}
               onBlur={(e) => {
@@ -94,9 +101,14 @@ export function SettingsSheet({ targets, name, count, onClose }: { targets: Targ
           </label>
         ))}
       </div>
+      <h3 className="px-5 pt-5 text-[17px] font-bold">Rest days</h3>
+      <p className="px-5 text-[14px] text-mute">Days a week you can skip logging without losing your day streak.</p>
+      <div role="group" aria-label="Rest days a week" className="mx-5 mt-2 flex gap-1.5">
+        {[0, 1, 2, 3].map((n) => <button key={n} aria-pressed={rest === n} onClick={() => { tick(); setRest(n) }} className={`press h-11 flex-1 rounded-[12px] font-semibold ${rest === n ? 'bg-hot text-black' : 'bg-line text-soft'}`}>{n || 'None'}</button>)}
+      </div>
       <h3 className="px-5 pt-5 text-[17px] font-bold">Backup</h3>
       <p className="px-5 text-[14px] text-mute">
-        {count.toLocaleString('en-GB')} entries, stored only on this device. Importing merges, so nothing here is lost.
+        {count.toLocaleString('en-GB')} entries, stored only on this device. Importing merges, so nothing here is lost. Your phone and computer don’t share data on their own: export on one, then import the file on the other.{wide && ' You can also drop the file on this window.'}
       </p>
       <div className="mt-2 flex gap-2 px-5">
         <button className={button} onClick={async () => setMessage(await exportBackup())}><Download size={17} /> Export JSON</button>

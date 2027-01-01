@@ -80,7 +80,7 @@ export function PlanPage() {
   return (
     <Screen title="Plan my week" footer={busy ? <p role="status" className="flex min-h-12 items-center justify-center gap-2 font-semibold"><Loader size={18} className="animate-spin text-hot-text" /> Making your plan…</p>
       : <Button className="w-full" onClick={() => void make()}><Sparkles size={18} /> {problem ? 'Try again' : 'Make my plan'}</Button>}>
-      {!__ASSISTANT__ && <p className="text-[14px] text-mute">Made on this phone from your answers and logged results, with fixed rules. It works offline and isn’t AI.</p>}
+      {!__ASSISTANT__ && <p className="text-[14px] text-mute">Made on this device from your answers and logged results, with fixed rules. It works offline and isn’t AI.</p>}
       {problem && (
         <div ref={alert} role="alert" className="mb-2">
           <p className="card px-4 py-3">{problem} {instead ? 'This ready workout fits your answers:' : 'No ready workout fits them either. Allow more exercises or equipment.'}</p>

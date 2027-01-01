@@ -1,6 +1,6 @@
 # Comet
 
-A life dashboard for iPhone 13 with one input for everything: food, training, tasks, events and body stats.
+A life dashboard for iPhone and computer with one input for everything: food, training, tasks, events and body stats.
 It installs to the Home Screen, works offline and keeps all data on the device.
 
 ```bash
@@ -29,6 +29,7 @@ data, so install first and log there.
 | Event | `meeting tomorrow at 14:00`, `return flight jan 8 10am`, `sync monday 14:00-15:30` |
 | Task | `todo update crm client fields`, `todo send invoice by friday p1` |
 | Repeating | `todo laundry every sunday`, `gym mon wed fri 18:00`, `pay rent every month on the 1st`, `yoga every monday until 30 june` |
+| Mood and focus | `mood 4`, `energy 3`, `focus 25m taxes` |
 | Body | `weight 78.2kg`, `water 500ml`, `hrv 84`, `10400 steps` |
 
 The tag above the input shows how the line was read. Tap it to pick another category. Tap any entry to edit it, or
@@ -40,6 +41,14 @@ swipe it left to delete.
 - Macros come from a table of common foods in `src/lib/foods.ts`, with typical values. Anything not in it is looked up in about 7,000 foods from the USDA National Nutrient Database SR 28 (public domain, built by `scripts/usda.mjs`), and the app shows which one it matched. Unknown foods are flagged and count as zero until you add macros.
 - Data is in IndexedDB on one device. There is no account or sync, so export a backup from Settings now and then.
 - `scripts/icons.mjs` regenerates the icons and launch image.
+
+## On a computer
+
+The same address shows a desktop layout in windows at least 900 px wide (`src/lib/wide.ts`): a sidebar, a widget grid with its own layout (`deskWidgets`), a week and month calendar with dragging (`src/desk/`), pages as windows, and shortcuts (`?` lists them). All of its styles hang on the `desk` class, so the phone layout can't be affected by them. Chrome and Edge can install it from Settings. Phone and computer don't share data: export on one and import on the other, or drop the file on the window.
+
+## Extras on both
+
+`src/extras/` has saved meals, search, the weekly review, mood and energy, the focus timer and the form for a new event. Their logic is in `src/lib/` (`meals`, `search`, `review`, `focus`, `line`) with tests in `extras.test.ts`. A focus timer only stores points in time, so it survives closing the app, but it can't ring while closed.
 
 ## Today page widgets
 

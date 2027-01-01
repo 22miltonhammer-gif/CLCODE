@@ -1,10 +1,14 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Calendar } from './desk/Calendar'
+import { Shell } from './desk/Shell'
+import { useFocusEnd } from './extras/Focus'
 import { tick } from './lib/haptics'
 import { occurrenceDay, repeats, ruleInline, seriesOf } from './lib/repeat'
 import { dropOne, endBefore } from './lib/series'
-import { add, getState, put, remove, useStore } from './lib/store'
+import { add, getState, put, remove, restore, useStore } from './lib/store'
 import { longDate, relInline } from './lib/time'
 import type { Draft, Entry } from './lib/types'
+import { useWide } from './lib/wide'
 import { AssistantSheet, EMPTY_CHAT } from './ui/AssistantSheet'
 import { EntrySheet } from './ui/EntrySheet'
 import { useKeyboard, useToday } from './ui/hooks'
@@ -15,6 +19,7 @@ import { Omnibar } from './ui/Omnibar'
 import { SettingsSheet } from './ui/SettingsSheet'
 import { TabBar, type TabBarHandle } from './ui/TabBar'
 import { Header } from './ui/Header'
+import { Toast, type Message } from './ui/Toast'
 import { Agenda } from './views/Agenda'
 import { Execute } from './views/Execute'
 import { Fuel } from './views/Fuel'
@@ -33,7 +38,7 @@ const TABS = [
   { label: 'Training', View: Training },
 ]
 const LABELS = TABS.map((t) => t.label)
-type Toast = { id: number; text: string; undo: () => void }
+const KEYS: Record<string, Route['name']> = { n: 'newEvent', m: 'meals', f: 'focus', w: 'review', '?': 'keys' }
 
 export function App() {
   const { ready, entries: typed, training, targets, name, error } = useStore()
@@ -48,8 +53,9 @@ export function App() {
   const [assistant, setAssistant] = useState(false)
   const [chat, setChat] = useState(EMPTY_CHAT)
   const [latest, setLatest] = useState<string | null>(null)
-  const [toast, setToast] = useState<Toast | null>(null)
+  const [toast, setToast] = useState<Message | null>(null)
   const [stack, setStack] = useState<Route[]>([])
+  const [note, setNote] = useState('')
   const app = useRef<HTMLDivElement>(null)
   const nav = useMemo<Nav>(() => ({
     push: (r) => { setToast(null); setStack((s) => [...s, r]) },
@@ -57,7 +63,10 @@ export function App() {
     replace: (r) => { ghost(app.current, false); setStack((s) => [...s.slice(0, -1), r]) },
     home: () => { ghost(app.current, true); setStack([]) },
   }), [])
-  const day = useMemo(() => ({ entries, today }), [entries, today])
+  const wide = useWide()
+  const pane = useRef<HTMLDivElement>(null)
+  const say = useCallback((text: string, undo: () => void) => setToast({ id: Date.now(), text, undo }), [])
+  useFocusEnd(say)
   const bar = useRef<TabBarHandle>(null)
   const pager = usePager(TABS.length, bar, setTab)
   const input = useRef<HTMLInputElement>(null)
@@ -74,6 +83,7 @@ export function App() {
   const current = useRef(tab)
   current.current = tab
   const go = useCallback((i: number) => {
+    if (!track.current) return i === current.current ? pane.current?.scrollTo({ top: 0, behavior: 'smooth' }) : setTab(i)
     if (i === current.current) track.current!.children[i].scrollTo({ top: 0, behavior: 'smooth' })
     else {
       endSlide.current()
@@ -85,6 +95,12 @@ export function App() {
       endSlide.current = slideTabs(track.current!, from, i, () => bar.current?.moving(false))
     }
   }, [jump, track, begin])
+  // A window made narrow gets the phone pages, which have to be put on the tab that was open.
+  const was = useRef(wide)
+  useLayoutEffect(() => {
+    if (was.current && !wide && track.current) jump(current.current)
+    was.current = wide
+  }, [wide, jump, track])
   const onType = useCallback((t: string) => { setText(t); input.current?.focus() }, [])
 
   const onLog = useCallback((draft: Draft) => {
@@ -118,24 +134,83 @@ export function App() {
     else setOpenId(entry.id)
   }, [nav])
 
+  const day = useMemo(() => ({ entries, today, log: onLog, open: onOpen, say }), [entries, today, onLog, onOpen, say])
+
   const opened = openId ? entries.find((e) => e.id === seriesOf(openId)) : undefined
   const covered = !!opened || settings || assistant || stack.length > 0
+
+  useEffect(() => {
+    if (!wide) return
+    const key = (e: KeyboardEvent) => {
+      const at = e.target as HTMLElement
+      const top = [...app.current?.querySelectorAll<HTMLElement>(':scope > .page:not(.page-out, .page-still)') ?? []].at(-1)
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        if (!covered) nav.push({ name: 'search' })
+        return
+      }
+      // A click beside everything leaves a page without the keyboard, so Escape is caught here as well.
+      if (e.key === 'Escape' && at === document.body && stack.length && !opened && !settings && !assistant) return top?.querySelector<HTMLElement>('[aria-label=Back]')?.click()
+      if (covered || e.ctrlKey || e.metaKey || e.altKey || e.repeat || at.closest('input, textarea, select, [contenteditable]')) return
+      if (e.key === '/') { e.preventDefault(); input.current?.focus() }
+      else if (/^[1-5]$/.test(e.key)) go(+e.key - 1)
+      else {
+        const name = KEYS[e.key.toLowerCase()]
+        if (!name) return
+        // Otherwise the letter would be typed into the window it opens.
+        e.preventDefault()
+        nav.push((name === 'newEvent' || name === 'meals' ? { name, day: today } : { name }) as Route)
+      }
+    }
+    addEventListener('keydown', key)
+    return () => removeEventListener('keydown', key)
+  }, [wide, covered, stack.length, opened, settings, assistant, go, nav, today])
+
+  // A backup can be dropped anywhere on the window.
+  useEffect(() => {
+    if (!wide) return
+    const over = (e: DragEvent) => { if (e.dataTransfer?.types.includes('Files')) e.preventDefault() }
+    const drop = async (e: DragEvent) => {
+      const file = e.dataTransfer?.files[0]
+      if (!file) return
+      e.preventDefault()
+      try {
+        const r = restore(await file.text())
+        setNote(`Imported ${r.added} new, updated ${r.updated}${r.skipped ? `, skipped ${r.skipped} unreadable` : ''}.`)
+      } catch (x) { setNote((x as Error).message) }
+    }
+    addEventListener('dragover', over)
+    addEventListener('drop', drop)
+    return () => { removeEventListener('dragover', over); removeEventListener('drop', drop) }
+  }, [wide])
+  useEffect(() => {
+    if (!note) return
+    const id = setTimeout(() => setNote(''), 6000)
+    return () => clearTimeout(id)
+  }, [note])
   if (!ready) return null
+
+  const openSettings = () => { tick(); setSettings(true) }
+  const openAssistant = __ASSISTANT__ ? () => { tick(); setToast(null); setAssistant(true) } : undefined
+  const view = { entries, targets, today, latest, onOpen, onDelete, onLog, onType, onTab: go }
+  const bar1 = <Omnibar entries={typed} input={input} text={text} setText={setText} onLog={onLog} onFocus={() => setToast(null)} />
+  const Wide = tab === 2 ? Calendar : TABS[tab].View
 
   return (
     <NavContext value={nav}><DayContext value={day}>
-    <div ref={app} className="app">
-      <div className="flex min-h-0 flex-1 flex-col" inert={covered}>
+    <div ref={app} className={`app ${wide ? 'desk' : ''}`}>
+      {wide ? (
+        <Shell labels={LABELS} tab={tab} onPick={go} onSettings={openSettings} onAssistant={openAssistant} bar={bar1} covered={covered} error={error} pane={pane}><Wide {...view} /></Shell>
+      ) : <div className="flex min-h-0 flex-1 flex-col" inert={covered}>
         {!keyboard && (
-          <Header name={name} onAssistant={__ASSISTANT__ ? () => { tick(); setToast(null); setAssistant(true) } : undefined} onSettings={() => { tick(); setSettings(true) }} />
+          <Header name={name} onAssistant={openAssistant} onSettings={openSettings} />
         )}
         {error && <p role="alert" className="mx-4 mb-2 shrink-0 rounded-[16px] bg-hot px-4 py-3 text-[14px] font-semibold text-black">{error}</p>}
         <main {...pager.handlers} onPointerDownCapture={() => endSlide.current()} className="pager min-h-0 flex-1">
           <div ref={track} className="track">
           {TABS.map(({ label, View }, i) => (
             <div key={label} role="tabpanel" aria-label={label} aria-hidden={i !== tab}>
-              <View entries={entries} targets={targets} today={today} latest={latest} onOpen={onOpen} onDelete={onDelete}
-                onLog={onLog} onType={onType} onTab={go} />
+              <View {...view} />
             </div>
           ))}
           </div>
@@ -143,27 +218,25 @@ export function App() {
         {/* Floats over the pages so they show through the glass. */}
         <div className={`absolute inset-x-0 bottom-0 z-10 ${keyboard ? 'bg-gradient-to-t from-bg from-50% to-transparent pb-1.5' : 'pb-[var(--dock-gap)]'}`}>
           <div className="relative">
-            {toast && (
-              <div key={toast.id} role="status" className="absolute inset-x-3 bottom-full pb-2">
-                <div className="rise flex h-12 items-center justify-between rounded-[16px] border border-fill bg-line pl-4 shadow-[0_8px_24px_rgba(0,0,0,.5)]">
-                  <span className="text-[14px]">{toast.text}</span>
-                  <button onClick={() => { tick(); toast.undo(); setToast(null) }} className="press h-11 px-4 text-[15px] font-bold text-hot-text">Undo</button>
-                </div>
-              </div>
-            )}
-            <Omnibar entries={typed} input={input} text={text} setText={setText} onLog={onLog} onFocus={() => setToast(null)} />
+            {toast && !stack.length && <div key={toast.id} role="status" className="absolute inset-x-3 bottom-full pb-2"><Toast toast={toast} onDone={() => setToast(null)} /></div>}
+            {bar1}
           </div>
           {!keyboard && (
             <TabBar ref={bar} labels={LABELS} tab={tab} onPick={go}
               onGrab={() => { endSlide.current(); pager.begin() }} onDrag={pager.place} onDrop={pager.settle} />
           )}
         </div>
-      </div>
+      </div>}
       {opened && <EntrySheet key={opened.id} entry={opened} today={today} onClose={() => setOpenId(null)} 
         date={occurrenceDay(openId!)} onDelete={(date, later) => onDelete(date ? { ...opened, id: `${opened.id}@${date}` } : opened, later)} />}
       {assistant && <AssistantSheet entries={entries} targets={targets} today={today} keyboard={keyboard} chat={chat} setChat={setChat} onAdd={onLog} onClose={() => setAssistant(false)} />}
       {settings && <SettingsSheet targets={targets} name={name} count={entries.length} onClose={() => setSettings(false)} />}
-      <Screens stack={stack} />
+      <Screens stack={stack} under={!!opened || settings || assistant} />
+      {(toast || note) && (wide || stack.length > 0) && (
+        <div key={toast?.id ?? note} role="status" className={`absolute left-1/2 z-40 -translate-x-1/2 ${wide ? 'bottom-6 w-[420px]' : 'bottom-[max(88px,calc(env(safe-area-inset-bottom)+76px))] w-[calc(100%-24px)]'}`}>
+          {toast ? <Toast toast={toast} onDone={() => setToast(null)} /> : <p className="rise rounded-[16px] border border-fill bg-line px-4 py-3 text-center text-[14px]">{note}</p>}
+        </div>
+      )}
     </div>
     </DayContext></NavContext>
   )

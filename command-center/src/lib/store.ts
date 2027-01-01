@@ -1,18 +1,30 @@
 import { useSyncExternalStore } from 'react'
 import { EMPTY_TRAINING, packTraining, readTraining, type Training } from '../training/data'
 import { DEFAULT_WIDGETS, readWidgets, type Widget } from '../widgets/model'
+import { readFocus, type Focus } from './focus'
 import { isTick, readHabits, type Habit } from './habits'
 import { isRepeat } from './repeat'
+import { isItem, readMeals, type Meal } from './meals'
 import { isDay, isTime } from './time'
 import { DEFAULT_TARGETS, METRICS, type Draft, type Entry, type Targets } from './types'
 import { readWeightGoal, type WeightGoal } from './weight'
+import { isWide } from './wide'
 
 /**
  * Everything lives in memory; IndexedDB is written behind it, one record per change.
  * Reads never wait, and a year of logging doesn't make a write slower.
  */
-type State = { ready: boolean; entries: Entry[]; targets: Targets; name: string; training: Training; widgets: Widget[]; habits: Habit[]; weightGoal: WeightGoal | null; error: string | null }
-let state: State = { ready: false, entries: [], targets: DEFAULT_TARGETS, name: '', training: EMPTY_TRAINING, widgets: DEFAULT_WIDGETS, habits: [], weightGoal: null, error: null }
+type State = {
+  ready: boolean; entries: Entry[]; targets: Targets; name: string; training: Training; widgets: Widget[]; habits: Habit[]; weightGoal: WeightGoal | null; error: string | null
+  /** The Today page on a computer. Null until it is changed there. */
+  deskWidgets: Widget[] | null
+  meals: Meal[]
+  /** Days a week that may be missed without ending the day streak. */
+  rest: number
+  focus: Focus | null
+}
+const FRESH = { entries: [], targets: DEFAULT_TARGETS, name: '', training: EMPTY_TRAINING, widgets: DEFAULT_WIDGETS, habits: [], weightGoal: null, deskWidgets: null, meals: [], rest: 0, focus: null }
+let state: State = { ready: false, error: null, ...FRESH }
 const listeners = new Set<() => void>()
 
 export function set(next: Partial<State>) {
@@ -55,7 +67,7 @@ const read = <T>(r: IDBRequest<T>) =>
     r.onerror = () => reject(r.error)
   })
 
-const UNSAVED = 'This phone isn’t saving changes. Export a backup from Settings, then reopen the app.'
+const UNSAVED = 'This device isn’t saving changes. Export a backup from Settings, then reopen the app.'
 
 export async function write(fn: (s: Stores) => void, names: readonly (keyof Stores)[] = ['entries', 'settings']) {
   const attempt = () =>
@@ -84,18 +96,23 @@ export async function load() {
   try {
     db = await open()
     const tx = db.transaction(STORES)
-    const [entries, targets, name, widgets, habits, weightGoal, profile, ...rows] = await Promise.all([
+    const [entries, targets, name, widgets, habits, weightGoal, deskWidgets, meals, rest, focus, profile, ...rows] = await Promise.all([
       read(tx.objectStore('entries').getAll()),
       read(tx.objectStore('settings').get('targets')),
       read(tx.objectStore('settings').get('name')),
       read(tx.objectStore('settings').get('widgets')),
       read(tx.objectStore('settings').get('habits')),
       read(tx.objectStore('settings').get('weightGoal')),
+      read(tx.objectStore('settings').get('deskWidgets')),
+      read(tx.objectStore('settings').get('meals')),
+      read(tx.objectStore('settings').get('rest')),
+      read(tx.objectStore('settings').get('focus')),
       read(tx.objectStore('trainingProfile').get('me')),
       ...TRAINING.map((n) => read<unknown[]>(tx.objectStore(n).getAll())),
     ])
     set({ ready: true, entries, targets: readTargets(targets, DEFAULT_TARGETS), name: isStr(name) ? name : '',
       widgets: readWidgets(widgets) ?? DEFAULT_WIDGETS, habits: readHabits(habits), weightGoal: readWeightGoal(weightGoal),
+      deskWidgets: readWidgets(deskWidgets) ?? null, meals: readMeals(meals), rest: readRest(rest) ?? 0, focus: readFocus(focus),
       training: readTraining({ profile, ...Object.fromEntries(TRAINING.map((n, i) => [n, rows[i]])) }).data })
     void navigator.storage?.persist?.()
   } catch {
@@ -144,8 +161,25 @@ export function setWeightGoal(weightGoal: WeightGoal | null) {
   set({ weightGoal })
   void write((s) => s.settings.put(weightGoal, 'weightGoal'))
 }
+/** The layout of the Today page on a computer. */
+export function setDeskWidgets(deskWidgets: Widget[] | null) {
+  set({ deskWidgets })
+  void write((s) => s.settings.put(deskWidgets, 'deskWidgets'))
+}
+export function setMeals(meals: Meal[]) {
+  set({ meals })
+  void write((s) => s.settings.put(meals, 'meals'))
+}
+export function setRest(rest: number) {
+  set({ rest })
+  void write((s) => s.settings.put(rest, 'rest'))
+}
+export function setFocus(focus: Focus | null) {
+  set({ focus })
+  void write((s) => s.settings.put(focus, 'focus'))
+}
 export function eraseAll() {
-  set({ entries: [], targets: DEFAULT_TARGETS, name: '', training: EMPTY_TRAINING, widgets: DEFAULT_WIDGETS, habits: [], weightGoal: null })
+  set(FRESH)
   void write((s) => { for (const n of STORES) s[n].clear() }, STORES)
 }
 
@@ -154,13 +188,14 @@ export function eraseAll() {
 // The app's first name. Changing it would make older backups unreadable.
 const APP = 'command-2027'
 export const backup = () =>
-  JSON.stringify({ app: APP, version: 1, exported: new Date().toISOString(), name: state.name, targets: state.targets, widgets: state.widgets, habits: state.habits, weightGoal: state.weightGoal, entries: state.entries, training: packTraining(state.training) }, null, 1)
+  JSON.stringify({ app: APP, version: 1, exported: new Date().toISOString(), name: state.name, targets: state.targets, widgets: state.widgets, habits: state.habits, weightGoal: state.weightGoal, deskWidgets: state.deskWidgets, meals: state.meals, rest: state.rest, from: isWide() ? 'computer' : 'phone', entries: state.entries, training: packTraining(state.training) }, null, 1)
 
 const isNum = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n) && n >= 0
 const isStr = (s: unknown): s is string => typeof s === 'string'
 const opt = (v: unknown, check: (v: unknown) => boolean) => v === undefined || check(v)
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null
 
+const readRest = (v: unknown) => (Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 3 ? (v as number) : undefined)
 /** Fills gaps from `base`, so backups from before a target existed still load. */
 function readTargets(t: unknown, base: Targets): Targets {
   const out = { ...base }
@@ -168,20 +203,19 @@ function readTargets(t: unknown, base: Targets): Targets {
   return out
 }
 
+const stepsOk = (l: unknown) => Array.isArray(l) && l.every((s) => isObj(s) && isStr(s.title) && opt(s.done, (d) => typeof d === 'boolean'))
 const repeatOk = (e: Record<string, unknown>) => opt(e.repeat, isRepeat) && opt(e.skip, (s) => Array.isArray(s) && s.every(isDay))
 export function isEntry(e: unknown): e is Entry {
   if (!isObj(e) || !isStr(e.id) || !e.id || !isStr(e.text) || !isNum(e.created) || e.created > 8.64e15 ||
       !isDay(e.day) || !opt(e.time, isTime)) return false
   switch (e.kind) {
     case 'food':
-      return Array.isArray(e.items) && e.items.every((i) =>
-        isObj(i) && isStr(i.name) && isStr(i.qty) && typeof i.known === 'boolean' &&
-        [i.kcal, i.p, i.c, i.f].every(isNum) && opt(i.water, isNum))
+      return Array.isArray(e.items) && e.items.every(isItem)
     case 'workout':
       return isStr(e.activity) && [e.minutes, e.km, e.sets, e.reps, e.load].every((v) => opt(v, isNum))
     case 'event': return isStr(e.title) && opt(e.end, isTime) && repeatOk(e)
     case 'task':
-      return isStr(e.title) && [1, 2, 3].includes(e.pri as number) && typeof e.hasDue === 'boolean' && opt(e.doneAt, isNum) && opt(e.of, isStr) && repeatOk(e)
+      return isStr(e.title) && [1, 2, 3].includes(e.pri as number) && typeof e.hasDue === 'boolean' && opt(e.doneAt, isNum) && opt(e.of, isStr) && opt(e.steps, stepsOk) && repeatOk(e)
     case 'metric': return isStr(e.metric) && Object.hasOwn(METRICS, e.metric) && isNum(e.value)
     case 'note': return isStr(e.title)
     case 'habit': return isTick(e)
@@ -205,7 +239,11 @@ export function restore(json: string): { added: number; updated: number; skipped
   const added = merged.size - state.entries.length
   const targets = readTargets(data.targets, state.targets)
   const name = isStr(data.name) && data.name ? data.name.slice(0, 24) : state.name
-  const widgets = readWidgets(data.widgets) ?? state.widgets
+  // Phone and computer each have a Today page of their own. The other one's copy of it may be old, so it only fills a gap.
+  const widgets = (data.from === 'computer' && !isWide() && state.widgets !== DEFAULT_WIDGETS ? undefined : readWidgets(data.widgets)) ?? state.widgets
+  const deskWidgets = (data.from === 'phone' && isWide() && state.deskWidgets ? undefined : readWidgets(data.deskWidgets)) ?? state.deskWidgets
+  const meals = [...new Map([...state.meals, ...readMeals(data.meals)].map((m) => [m.id, m])).values()]
+  const rest = readRest(data.rest) ?? state.rest
   const habits = [...new Map([...state.habits, ...readHabits(data.habits)].map((h) => [h.id, h])).values()]
   const weightGoal = readWeightGoal(data.weightGoal) ?? state.weightGoal
   // Backups from before the Training section simply have none of this.
@@ -224,7 +262,7 @@ export function restore(json: string): { added: number; updated: number; skipped
   }
   const known = new Set(had.sessions.map((x) => x.id))
   for (const x of now.sessions) if (known.has(x.id)) updated++
-  set({ entries: [...merged.values()], targets, name, training, widgets, habits, weightGoal })
+  set({ entries: [...merged.values()], targets, name, training, widgets, habits, weightGoal, deskWidgets, meals, rest })
   void write((s) => {
     good.forEach((e) => s.entries.put(e))
     s.settings.put(targets, 'targets')
@@ -232,6 +270,9 @@ export function restore(json: string): { added: number; updated: number; skipped
     s.settings.put(widgets, 'widgets')
     s.settings.put(habits, 'habits')
     s.settings.put(weightGoal, 'weightGoal')
+    s.settings.put(deskWidgets, 'deskWidgets')
+    s.settings.put(meals, 'meals')
+    s.settings.put(rest, 'rest')
     const rows = packTraining(training)
     for (const n of TRAINING) for (const x of rows[n]) s[n].put(x)
     s.trainingProfile.put(training.profile, 'me')

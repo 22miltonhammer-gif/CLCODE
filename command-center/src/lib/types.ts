@@ -1,7 +1,7 @@
 import type { Day } from './time'
 
 export type Kind = 'food' | 'workout' | 'event' | 'task' | 'metric' | 'note' | 'habit'
-export type MetricName = 'weight' | 'hrv' | 'rhr' | 'sleep' | 'steps' | 'bodyfat' | 'water'
+export type MetricName = 'weight' | 'hrv' | 'rhr' | 'sleep' | 'steps' | 'bodyfat' | 'water' | 'mood' | 'energy' | 'focus'
 export type Macros = { kcal: number; p: number; c: number; f: number }
 /** `known: false` means nothing in the food table matched, so it counts as zero. */
 /** `water` is ml, for water logged as part of a meal. `via` is the USDA food it was matched to. */
@@ -35,9 +35,12 @@ export type Task = Base & Repeats & {
   kind: 'task'; title: string; pri: 1 | 2 | 3; hasDue: boolean; doneAt?: number
   /** On a finished date of a repeating task: the task it came from. */
   of?: string
+  /** Smaller parts, ticked off inside the task. */
+  steps?: Step[]
 }
 export type Metric = Base & { kind: 'metric'; metric: MetricName; value: number }
 export type Note = Base & { kind: 'note'; title: string }
+export type Step = { title: string; done?: boolean }
 /** One day a habit was done. */
 export type Tick = Base & { kind: 'habit'; habit: string; title: string }
 export type Entry = Food | Workout | Event | Task | Metric | Note | Tick
@@ -58,4 +61,7 @@ export const METRICS: Record<MetricName, { label: string; unit: string; digits: 
   steps: { label: 'Steps', unit: '', digits: 0 },
   water: { label: 'Water', unit: 'ml', digits: 0 },
   bodyfat: { label: 'Body fat', unit: '%', digits: 1 },
+  mood: { label: 'Mood', unit: 'of 5', digits: 0 },
+  energy: { label: 'Energy', unit: 'of 5', digits: 0 },
+  focus: { label: 'Focus', unit: 'min', digits: 0 },
 }

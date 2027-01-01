@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight, Pencil, Plus, Repeat } from 'lucide-react'
 import { tick } from '../lib/haptics'
 import { EVERY_DAY, inWeek, meant, oftenLabel, runs, ticks, type Habit } from '../lib/habits'
 import { tickHabit } from '../lib/series'
-import { setHabits, setWidgets, uid, useStore } from '../lib/store'
+import { setDeskWidgets, setHabits, setWidgets, uid, useStore } from '../lib/store'
 import { addDays, longDate, MONTHS, startOfWeek, weekday, WEEKDAYS, type Day } from '../lib/time'
 import type { Entry } from '../lib/types'
 import { Button, Chips, Danger, field, same, Screen, Stepper, Title, toggle, useDay, useNav } from '../training/ui'
@@ -152,7 +152,7 @@ export function HabitPage({ id }: { id: string }) {
 const IDEAS = ['Read 10 minutes', 'Take creatine', 'Stretch', 'Walk outside', 'Meditate', 'Make the bed', 'No sugar', 'Journal']
 const OFTEN = ['Every day', 'Certain days', 'Times a week'] as const
 export function EditHabit({ id }: { id?: string }) {
-  const { habits, widgets } = useStore()
+  const { habits, widgets, deskWidgets } = useStore()
   const nav = useNav()
   const old = habits.find((h) => h.id === id)
   const [name, setName] = useState(old?.name ?? '')
@@ -165,6 +165,7 @@ export function EditHabit({ id }: { id?: string }) {
     setHabits(old ? habits.map((x) => (x.id === h.id ? h : x)) : [...habits, h])
     // The first one needs a place to be ticked.
     if (!habits.length && !widgets.some((w) => w.type === 'habits')) setWidgets(insert(widgets, { id: uid(), type: 'habits', size: 'wide' }))
+    if (!habits.length && deskWidgets && !deskWidgets.some((w) => w.type === 'habits')) setDeskWidgets(insert(deskWidgets, { id: uid(), type: 'habits', size: 'wide' }))
     nav.pop()
   }
   const at = habits.findIndex((h) => h.id === id)
