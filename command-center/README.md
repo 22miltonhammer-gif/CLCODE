@@ -1,7 +1,7 @@
 # Comet
 
 A life dashboard for iPhone and computer with one input for everything: food, training, tasks, events and body stats.
-It installs to the Home Screen, works offline and keeps all data on the device.
+It installs to the Home Screen, works offline and keeps all data on the device. Signing in is optional and keeps several devices the same.
 
 ```bash
 npm install
@@ -39,12 +39,21 @@ swipe it left to delete.
 
 - Days and times are Central European (CET/CEST), wherever the phone is.
 - Macros come from a table of common foods in `src/lib/foods.ts`, with typical values. Anything not in it is looked up in about 7,000 foods from the USDA National Nutrient Database SR 28 (public domain, built by `scripts/usda.mjs`), and the app shows which one it matched. Unknown foods are flagged and count as zero until you add macros.
-- Data is in IndexedDB on one device. There is no account or sync, so export a backup from Settings now and then.
+- Data is in IndexedDB on one device. Without signing in it stays there, so export a backup from Settings now and then.
 - `scripts/icons.mjs` regenerates the icons and launch image.
 
 ## On a computer
 
-The same address shows a desktop layout in windows at least 900 px wide (`src/lib/wide.ts`): a sidebar, a widget grid with its own layout (`deskWidgets`), a week and month calendar with dragging (`src/desk/`), pages as windows, and shortcuts (`?` lists them). All of its styles hang on the `desk` class, so the phone layout can't be affected by them. Chrome and Edge can install it from Settings. Phone and computer don't share data: export on one and import on the other, or drop the file on the window.
+The same address shows a desktop layout in windows at least 900 px wide (`src/lib/wide.ts`): a sidebar, a widget grid with its own layout (`deskWidgets`), a week and month calendar with dragging (`src/desk/`), pages as windows, and shortcuts (`?` lists them). All of its styles hang on the `desk` class, so the phone layout can't be affected by them. Chrome and Edge can install it from Settings. Without signing in, phone and computer don't share data: export on one and import on the other, or drop the file on the window.
+
+## Sync
+
+Signing in (Settings) is optional and uses a Supabase project. `supabase/setup.sql` creates its one table and the rule that lets a user reach only their own rows; run it in the SQL Editor. The app has no sign-up: add users under Authentication > Users, then turn off new sign-ups. The address and publishable key in `src/lib/cloud.ts` are meant to be public. The secret key belongs nowhere in this repository.
+
+- The app always works on its own copy. `src/lib/sync.ts` compares that with what the server last had, fetches what is new, then sends what changed: shortly after each change, when the app opens, and every 30 seconds while it is visible.
+- `src/lib/rows.ts` decides what is a row, what differs and who wins (the newest edit). Deletions are kept as marked rows.
+- A running focus timer and an unfinished workout stay on their device.
+- Free Supabase projects pause after a week without use. Comet then keeps working on the device and catches up once the project is resumed.
 
 ## Extras on both
 

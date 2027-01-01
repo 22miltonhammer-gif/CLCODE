@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { Calendar } from './desk/Calendar'
 import { Shell } from './desk/Shell'
 import { useFocusEnd } from './extras/Focus'
+import { openedFromReset } from './lib/cloud'
 import { tick } from './lib/haptics'
 import { occurrenceDay, repeats, ruleInline, seriesOf } from './lib/repeat'
 import { dropOne, endBefore } from './lib/series'
@@ -133,6 +134,9 @@ export function App() {
     if (id) nav.push({ name: 'session', id })
     else setOpenId(entry.id)
   }, [nav])
+
+  // A password reset link from an email opens the app here.
+  useEffect(() => { void openedFromReset().then((reset) => { if (reset) nav.push({ name: 'account', reset }) }) }, [nav])
 
   const day = useMemo(() => ({ entries, today, log: onLog, open: onOpen, say }), [entries, today, onLog, onOpen, say])
 

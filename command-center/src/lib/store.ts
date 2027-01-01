@@ -31,7 +31,7 @@ export function set(next: Partial<State>) {
   state = { ...state, ...next }
   listeners.forEach((l) => l())
 }
-const subscribe = (l: () => void) => {
+export const subscribe = (l: () => void) => {
   listeners.add(l)
   return () => { listeners.delete(l) }
 }
@@ -39,10 +39,10 @@ export const useStore = () => useSyncExternalStore(subscribe, () => state)
 export const getState = () => state
 
 /** Training keeps each kind of record in a store of its own. */
-const TRAINING = ['exercises', 'exerciseMuscles', 'workouts', 'routines', 'sessions', 'sets'] as const
-const STORES = ['entries', 'settings', ...TRAINING, 'trainingProfile'] as const
+export const TRAINING = ['exercises', 'exerciseMuscles', 'workouts', 'routines', 'sessions', 'sets'] as const
+export const STORES = ['entries', 'settings', ...TRAINING, 'trainingProfile'] as const
 const KEYED = new Set<string>(['settings', 'trainingProfile'])
-type Stores = Record<(typeof STORES)[number], IDBObjectStore>
+export type Stores = Record<(typeof STORES)[number], IDBObjectStore>
 
 let db: IDBDatabase | null = null
 const open = () =>
@@ -92,11 +92,14 @@ export async function write(fn: (s: Stores) => void, names: readonly (keyof Stor
   }
 }
 
+/** What sync had written down, kept beside the data so that the two can't drift apart. */
+export let savedSync: unknown
+
 export async function load() {
   try {
     db = await open()
     const tx = db.transaction(STORES)
-    const [entries, targets, name, widgets, habits, weightGoal, deskWidgets, meals, rest, focus, profile, ...rows] = await Promise.all([
+    const [entries, targets, name, widgets, habits, weightGoal, deskWidgets, meals, rest, focus, profile, syncing, ...rows] = await Promise.all([
       read(tx.objectStore('entries').getAll()),
       read(tx.objectStore('settings').get('targets')),
       read(tx.objectStore('settings').get('name')),
@@ -108,8 +111,10 @@ export async function load() {
       read(tx.objectStore('settings').get('rest')),
       read(tx.objectStore('settings').get('focus')),
       read(tx.objectStore('trainingProfile').get('me')),
+      read(tx.objectStore('settings').get('sync')),
       ...TRAINING.map((n) => read<unknown[]>(tx.objectStore(n).getAll())),
     ])
+    savedSync = syncing
     set({ ready: true, entries, targets: readTargets(targets, DEFAULT_TARGETS), name: isStr(name) ? name : '',
       widgets: readWidgets(widgets) ?? DEFAULT_WIDGETS, habits: readHabits(habits), weightGoal: readWeightGoal(weightGoal),
       deskWidgets: readWidgets(deskWidgets) ?? null, meals: readMeals(meals), rest: readRest(rest) ?? 0, focus: readFocus(focus),
@@ -195,9 +200,9 @@ const isStr = (s: unknown): s is string => typeof s === 'string'
 const opt = (v: unknown, check: (v: unknown) => boolean) => v === undefined || check(v)
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null
 
-const readRest = (v: unknown) => (Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 3 ? (v as number) : undefined)
+export const readRest = (v: unknown) => (Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 3 ? (v as number) : undefined)
 /** Fills gaps from `base`, so backups from before a target existed still load. */
-function readTargets(t: unknown, base: Targets): Targets {
+export function readTargets(t: unknown, base: Targets): Targets {
   const out = { ...base }
   if (isObj(t)) for (const k of Object.keys(out) as (keyof Targets)[]) if (isNum(t[k]) && t[k] > 0) out[k] = t[k]
   return out

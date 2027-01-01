@@ -6,6 +6,7 @@ import { PlanPage } from './Plan'
 import { Player, Summary } from './Player'
 import { Level, type Route } from './ui'
 import { Keys } from '../desk/Keys'
+import { AccountPage } from '../extras/Account'
 import { FocusPage } from '../extras/Focus'
 import { MealPage, MealsPage } from '../extras/Meals'
 import { MoodPage } from '../extras/Mood'
@@ -46,6 +47,7 @@ function page(r: Route): ReactNode {
     case 'mood': return <MoodPage />
     case 'newEvent': return <NewEvent {...r} />
     case 'keys': return <Keys />
+    case 'account': return <AccountPage reset={r.reset} />
     case 'customize': return <Customize />
     case 'addWidget': return <AddWidget />
     case 'widget': return <WidgetPage key={r.id} id={r.id} />
@@ -53,12 +55,12 @@ function page(r: Route): ReactNode {
 }
 
 /* On a computer these would be lost by a click that missed the window. */
-const KEEP = new Set<Route['name']>(['editWorkout', 'newExercise', 'editHabit', 'setup', 'player', 'newEvent'])
+const KEEP = new Set<Route['name']>(['editWorkout', 'newExercise', 'editHabit', 'setup', 'player', 'newEvent', 'account'])
 /** These need more room than the others. */
 const BIG = new Set<Route['name']>(['customize', 'addWidget', 'review'])
 
 /** These are as tall as what's in them. */
-const FIT = new Set<Route['name']>(['newEvent', 'focus', 'meal', 'keys', 'weightGoal', 'mood'])
+const FIT = new Set<Route['name']>(['newEvent', 'focus', 'meal', 'keys', 'weightGoal', 'mood', 'account'])
 
 /** Pages opened over the tabs. Lower ones stay mounted, so going back finds them as they were. `under` is set while a sheet covers them. */
 export const Screens = ({ stack, under }: { stack: Route[]; under: boolean }) => stack.map((r, i) => (

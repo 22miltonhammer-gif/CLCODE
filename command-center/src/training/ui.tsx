@@ -20,7 +20,7 @@ export type Route =
   | { name: 'customize' } | { name: 'addWidget' } | { name: 'widget'; id: string }
   | { name: 'habit'; id: string } | { name: 'editHabit'; id?: string } | { name: 'weightGoal' }
   | { name: 'meals'; day: string } | { name: 'meal'; id: string } | { name: 'search' } | { name: 'review'; week?: string } | { name: 'focus'; topic?: string } | { name: 'mood' }
-  | { name: 'newEvent'; day: string; time?: string; end?: string } | { name: 'keys' }
+  | { name: 'newEvent'; day: string; time?: string; end?: string } | { name: 'keys' } | { name: 'account'; reset?: 'reset' | 'expired' }
 export type Nav = { push: (r: Route) => void; pop: () => void; replace: (r: Route) => void; home: () => void }
 export const NavContext = createContext<Nav>(null!)
 export const useNav = () => useContext(NavContext)
