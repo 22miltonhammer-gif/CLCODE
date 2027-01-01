@@ -9,7 +9,7 @@ import { AssistantSheet, EMPTY_CHAT } from './ui/AssistantSheet'
 import { EntrySheet } from './ui/EntrySheet'
 import { useKeyboard, useToday } from './ui/hooks'
 import { KIND } from './ui/kit'
-import { ghost } from './ui/motion'
+import { ghost, slideTabs } from './ui/motion'
 import { usePager } from './ui/usePager'
 import { Omnibar } from './ui/Omnibar'
 import { SettingsSheet } from './ui/SettingsSheet'
@@ -69,13 +69,22 @@ export function App() {
   }, [toast])
 
   // `tab` changes only once pages have come to rest, so the app does no work mid-swipe.
-  const { jump, track } = pager
+  const { jump, track, begin } = pager
+  const endSlide = useRef(() => {})
   const current = useRef(tab)
   current.current = tab
   const go = useCallback((i: number) => {
     if (i === current.current) track.current!.children[i].scrollTo({ top: 0, behavior: 'smooth' })
-    else jump(i)
-  }, [jump, track])
+    else {
+      endSlide.current()
+      const from = current.current
+      jump(i)
+      // The glass stays plain while pages move, as in a swipe.
+      begin()
+      setTab(i)
+      endSlide.current = slideTabs(track.current!, from, i, () => bar.current?.moving(false))
+    }
+  }, [jump, track, begin])
   const onType = useCallback((t: string) => { setText(t); input.current?.focus() }, [])
 
   const onLog = useCallback((draft: Draft) => {
@@ -121,7 +130,7 @@ export function App() {
           <Header name={name} onAssistant={__ASSISTANT__ ? () => { tick(); setToast(null); setAssistant(true) } : undefined} onSettings={() => { tick(); setSettings(true) }} />
         )}
         {error && <p role="alert" className="mx-4 mb-2 shrink-0 rounded-[16px] bg-hot px-4 py-3 text-[14px] font-semibold text-black">{error}</p>}
-        <main {...pager.handlers} className="pager min-h-0 flex-1">
+        <main {...pager.handlers} onPointerDownCapture={() => endSlide.current()} className="pager min-h-0 flex-1">
           <div ref={track} className="track">
           {TABS.map(({ label, View }, i) => (
             <div key={label} role="tabpanel" aria-label={label} aria-hidden={i !== tab}>
@@ -146,7 +155,7 @@ export function App() {
           </div>
           {!keyboard && (
             <TabBar ref={bar} labels={LABELS} tab={tab} onPick={go}
-              onGrab={pager.begin} onDrag={pager.place} onDrop={pager.settle} />
+              onGrab={() => { endSlide.current(); pager.begin() }} onDrag={pager.place} onDrop={pager.settle} />
           )}
         </div>
       </div>

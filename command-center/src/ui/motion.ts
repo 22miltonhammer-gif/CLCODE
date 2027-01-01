@@ -28,3 +28,39 @@ export function ghost(app: HTMLElement | null, slide: boolean) {
   })
   setTimeout(() => copy.remove(), slide ? OUT : 450)
 }
+
+/* The curve and time of a swipe, so a tap feels like the same movement. */
+const SLIDE = { duration: 340, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+
+/**
+ * Plays the move to a tapped tab, after the track already stands there: the old page leaves to one side
+ * while the new one comes in from the other, as if they were neighbours. What is on screen trails in
+ * slightly, row by row. Only transforms move, so nothing is laid out or drawn again on the way.
+ * The result ends it at once.
+ */
+export function slideTabs(track: HTMLElement, from: number, to: number, done: () => void) {
+  const [old, page] = [track.children[from], track.children[to]] as HTMLElement[]
+  const way = Math.sign(to - from)
+  const all: Animation[] = []
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) all.push(page.animate({ opacity: [0, 1] }, 200))
+  else {
+    const box = page.getBoundingClientRect()
+    const rows = [...page.children].flatMap((el) => (el.classList.contains('grid') ? [...el.children] : [el]))
+      .filter((el) => { const r = el.getBoundingClientRect(); return r.bottom > box.top && r.top < box.bottom }).slice(0, 10)
+    const x = (a: string, b: string) => ({ transform: [`translateX(${a})`, `translateX(${b})`] })
+    all.push(
+      old.animate(x(`${(to - from) * 100}%`, `${(to - from - way) * 100}%`), SLIDE),
+      page.animate(x(`${way * 100}%`, '0'), SLIDE),
+      ...rows.map((el, i) => el.animate(x(`${way * (16 + i * 14)}px`, '0'), { ...SLIDE, duration: 480 })),
+    )
+  }
+  let over = false
+  const end = () => {
+    if (over) return
+    over = true
+    all.forEach((a) => a.cancel())
+    done()
+  }
+  void Promise.all(all.map((a) => a.finished)).then(end, () => {})
+  return end
+}
