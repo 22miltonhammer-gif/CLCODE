@@ -14,7 +14,7 @@ function serviceWorker(): Plugin {
       const source = readFileSync('src/sw.js', 'utf8')
       const statics = readdirSync('public').filter((f) => !f.startsWith('splash'))
       const built = Object.keys(bundle).filter((f) => f !== 'index.html')
-      const files = ['/', ...[...built, ...statics].map((f) => '/' + f)]
+      const files = ['./', ...[...built, ...statics].map((f) => './' + f)]
       const hash = createHash('sha256').update(source).update(files.join())
       for (const f of statics) hash.update(readFileSync('public/' + f))
       hash.update(readFileSync('index.html'))
@@ -29,11 +29,24 @@ function serviceWorker(): Plugin {
   }
 }
 
+// GitHub Pages can't run the assistant's function or send headers, so the rules go in the page.
+const pages = !!process.env.PAGES
+const pagesHead: Plugin = {
+  name: 'pages-head',
+  apply: 'build',
+  transformIndexHtml: () => [
+    { tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'" }, injectTo: 'head-prepend' },
+    { tag: 'meta', attrs: { name: 'referrer', content: 'no-referrer' }, injectTo: 'head' },
+    { tag: 'meta', attrs: { name: 'robots', content: 'noindex' }, injectTo: 'head' },
+  ],
+}
+
 // Shown in Settings, so it is clear which version a phone is running.
 const build = new Date().toLocaleString('en-GB', { timeZone: 'Europe/Berlin', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
 export default defineConfig({
-  define: { __BUILD__: JSON.stringify(build) },
-  plugins: [react(), tailwindcss(), serviceWorker()],
+  base: './',
+  define: { __BUILD__: JSON.stringify(build), __ASSISTANT__: JSON.stringify(!pages) },
+  plugins: [react(), tailwindcss(), serviceWorker(), pages && pagesHead],
   build: { target: 'safari16', assetsInlineLimit: 0 },
 })

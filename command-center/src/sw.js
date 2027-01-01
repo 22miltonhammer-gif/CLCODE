@@ -1,5 +1,7 @@
 const CACHE = 'cc-__VERSION__'
 const FILES = __FILES__
+// The app's own address: the site root on Netlify, a folder on GitHub Pages.
+const HOME = new URL('./', location.href).pathname
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
@@ -27,11 +29,11 @@ self.addEventListener('fetch', (e) => {
   if (request.method !== 'GET' || new URL(request.url).origin !== location.origin) return
   // Only the app's own address comes from the cache. Netlify's login pages must reach the network.
   const { pathname, search } = new URL(request.url)
-  if (request.mode === 'navigate' && (pathname !== '/' || search)) {
-    e.respondWith(fetch(request).catch(() => caches.match('/', { ignoreVary: true })))
+  if (request.mode === 'navigate' && (pathname !== HOME || search)) {
+    e.respondWith(fetch(request).catch(() => caches.match(HOME, { ignoreVary: true })))
     return
   }
-  const key = request.mode === 'navigate' ? '/' : request
+  const key = request.mode === 'navigate' ? HOME : request
   e.respondWith(
     caches
       .open(CACHE)

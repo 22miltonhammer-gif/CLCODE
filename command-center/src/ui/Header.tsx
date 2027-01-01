@@ -26,7 +26,7 @@ function Link() {
   )
 }
 
-export function Header({ name, onAssistant, onSettings }: { name: string; onAssistant: () => void; onSettings: () => void }) {
+export function Header({ name, onAssistant, onSettings }: { name: string; onAssistant?: () => void; onSettings: () => void }) {
   return (
     <header className="flex shrink-0 items-center gap-2 px-4 pb-2.5 pt-1">
       <div className="min-w-0 flex-1">
@@ -34,9 +34,9 @@ export function Header({ name, onAssistant, onSettings }: { name: string; onAssi
         <Link />
       </div>
       <Badge />
-      <button onClick={onAssistant} aria-label="Assistant" className="press card grid size-11 shrink-0 place-items-center text-hot-text">
+      {onAssistant && <button onClick={onAssistant} aria-label="Assistant" className="press card grid size-11 shrink-0 place-items-center text-hot-text">
         <Sparkles size={19} />
-      </button>
+      </button>}
       <button onClick={onSettings} aria-label="Settings" className="press card grid size-11 shrink-0 place-items-center">
         <Settings2 size={19} />
       </button>

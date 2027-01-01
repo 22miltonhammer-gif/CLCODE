@@ -11,7 +11,10 @@ npm run build    # type-check and build to dist/
 npm run deploy   # build and publish with the Netlify CLI (asks you to log in the first time)
 ```
 
-To deploy from Git instead, set the Netlify **base directory** to `command-center`. `netlify.toml` covers the rest.
+**GitHub Pages:** `npm run pages` builds to `docs/` in the repository root. Commit and push it, with Pages set to deploy
+from this branch and `/docs`. That version has no AI assistant, which needs the Netlify Function.
+
+To deploy to Netlify from Git instead, set the Netlify **base directory** to `command-center`. `netlify.toml` covers the rest.
 
 **Install:** open the site in Safari, tap Share, then Add to Home Screen. The installed app and Safari keep separate
 data, so install first and log there.

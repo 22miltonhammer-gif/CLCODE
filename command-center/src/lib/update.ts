@@ -8,7 +8,7 @@ let reg: ServiceWorkerRegistration | undefined
 export function autoUpdate() {
   if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return
   // Back from signing in: the plain address is the one that works offline.
-  if (location.search === '?signin') history.replaceState(null, '', '/')
+  if (location.search === '?signin') history.replaceState(null, '', location.pathname)
   const sw = navigator.serviceWorker
   const updating = !!sw.controller
   let shown = performance.now()
@@ -19,7 +19,7 @@ export function autoUpdate() {
     waiting = true
     if (document.hidden || performance.now() - shown < 8000) apply()
   })
-  void sw.register('/sw.js', { updateViaCache: 'none' }).then((r) => {
+  void sw.register('./sw.js', { updateViaCache: 'none' }).then((r) => {
     reg = r
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) return apply()
@@ -38,7 +38,7 @@ export async function checkUpdate(): Promise<UpdateState> {
   let source: string
   try {
     // The site sits behind a Netlify login. Once that expires this answers with a login page.
-    const res = await fetch('/sw.js', { cache: 'no-store', redirect: 'manual' })
+    const res = await fetch('./sw.js', { cache: 'no-store', redirect: 'manual' })
     if (res.type === 'opaqueredirect' || res.status === 401 || res.status === 403) return 'signin'
     if (!res.ok) return 'failed'
     if (!/javascript/.test(res.headers.get('content-type') ?? '')) return 'signin'
@@ -57,4 +57,4 @@ export async function checkUpdate(): Promise<UpdateState> {
 
 export const restart = () => location.reload()
 /** Skips the offline copy, so Netlify can show its login page. */
-export const signIn = () => location.assign('/?signin')
+export const signIn = () => location.assign('./?signin')

@@ -79,7 +79,7 @@ export function App() {
     <div className="app">
       <div className="flex min-h-0 flex-1 flex-col" inert={covered}>
         {!keyboard && (
-          <Header name={name} onAssistant={() => { tick(); setToast(null); setAssistant(true) }} onSettings={() => { tick(); setSettings(true) }} />
+          <Header name={name} onAssistant={__ASSISTANT__ ? () => { tick(); setToast(null); setAssistant(true) } : undefined} onSettings={() => { tick(); setSettings(true) }} />
         )}
         {error && <p role="alert" className="mx-4 mb-2 shrink-0 rounded-[16px] bg-hot px-4 py-3 text-[14px] font-semibold text-black">{error}</p>}
         <main {...pager.handlers} className="pager min-h-0 flex-1">

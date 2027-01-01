@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite --host",
     "build": "tsc --noEmit && vite build",
+    "pages": "tsc --noEmit && PAGES=1 vite build --outDir ../docs --emptyOutDir && touch ../docs/.nojekyll",
     "preview": "vite preview --host",
     "test": "vitest run",
     "deploy": "npx netlify-cli deploy --build --prod"
