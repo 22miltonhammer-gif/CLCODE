@@ -1,8 +1,10 @@
 /**
- * Sizes the app when it is installed on an iPhone. iOS gets this wrong in two ways:
- * - it reports a height that is off by the status bar, while the app does fill the screen;
- * - it starts the app below the status bar (the top inset is then 0) but keeps the full height.
- * Either one pushes the tab bar off the screen, so the height comes from the screen and the inset.
+ * Sizes the app when it is installed on an iPhone. iOS gets this wrong in three ways:
+ * - it reports a page taller than the screen;
+ * - it starts the app below the status bar (the top inset is then 0) but keeps the full height;
+ * - it starts the page one status bar short and draws nothing below that. index.css makes iOS grow
+ *   the page again, usually within a second. Until then the app must stay inside the short page.
+ * Each one cuts off the tab bar, so the app is never taller than the page or the visible screen.
  */
 const SEEN = 'top-inset'
 let probe: HTMLElement | null = null
@@ -18,7 +20,7 @@ function height() {
   const top = insetTop()
   if (top > 0) {
     try { localStorage.setItem(SEEN, String(top)) } catch { /* private mode */ }
-    return long
+    return Math.min(innerHeight, long)
   }
   // Phones with a home button have no inset; their bar is part of the page's own height.
   if (long / short < 2) return Math.min(innerHeight, long)
@@ -43,6 +45,7 @@ export function fitScreen() {
   // The inset can change without any resize event.
   new ResizeObserver(fit).observe(probe)
   addEventListener('resize', fit)
+  visualViewport?.addEventListener('resize', fit)
   addEventListener('pageshow', fit)
   addEventListener('focusout', () => setTimeout(fit, 350))
   document.addEventListener('visibilitychange', () => { fit(); setTimeout(fit, 500) })

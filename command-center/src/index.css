@@ -113,7 +113,10 @@
   display: flex;
   flex-direction: column;
 }
-@media (display-mode: standalone) {
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  /* iOS 26 and 27 can start the app one status bar short and draw nothing below that. They give it the
+     whole screen once the page itself is that tall (WebKit 301108). Without a top inset it stays as is. */
+  html { height: min(100lvh, calc(100% + env(safe-area-inset-top))); }
   .app { height: var(--app-h, 100vh); }
 }
 /* Set in lib/screen.ts for the app installed on an iPhone. */
