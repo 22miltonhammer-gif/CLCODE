@@ -2,7 +2,7 @@ import { MUSCLE_IDS, type Muscle } from '../training/types'
 
 /** Widgets with a layout of their own. Everything else is a `stat`: one number, drawn the way you like. */
 export const BLOCKS = {
-  goals: 'Daily goals', tasks: 'Priority queue', log: 'Today’s log', upcoming: 'Coming up', water: 'Water glass',
+  summary: 'Summary', goals: 'Daily goals', tasks: 'Priority queue', log: 'Today’s log', upcoming: 'Coming up', water: 'Water glass',
   habits: 'Habits', macros: 'Macros', workout: 'Today’s workout', muscles: 'Top muscles', body: 'Body map',
 } as const
 export type BlockId = keyof typeof BLOCKS
@@ -97,6 +97,7 @@ const stat = (s: StatId, look: Look = 'number', size: Size = 'small', more: Part
 const block = (type: BlockId, size: Size = 'wide'): Preset => ({ type, size })
 /** Ready to add as they are. */
 export const GALLERY: { title: string; list: Preset[] }[] = [
+  { title: 'Overview', list: [block('summary')] },
   { title: 'Training', list: [
     stat('mostTrained'), stat('strongest', 'number', 'small', { tone: 'orange' }), block('workout'), stat('leastTrained'), stat('weekStreak'), block('body', 'small'), stat('workouts', 'chart'),
     block('muscles'), stat('minutes', 'chart'), stat('sets', 'ring'), stat('volume', 'chart'), stat('record'),

@@ -1,5 +1,5 @@
-const CACHE = 'cc-79deef678b6f'
-const FILES = ["./","./assets/index-DvhZxYG5.js","./assets/usda-BzdhWjfZ.js","./assets/index-BFIWpmaF.css","./assets/inter-latin-wght-normal-CKz6SPC4.woff2","./assets/saira-latin-standard-normal-C4UfZ0g6.woff2","./apple-touch-icon-2.png","./icon-192-2.png","./icon-512-2.png","./manifest.webmanifest"]
+const CACHE = 'cc-f5e45bb4752b'
+const FILES = ["./","./assets/index-Ck60Vftr.js","./assets/usda-BzdhWjfZ.js","./assets/index-BNoAjjc-.css","./assets/inter-latin-wght-normal-CKz6SPC4.woff2","./assets/saira-latin-standard-normal-C4UfZ0g6.woff2","./apple-touch-icon-2.png","./icon-192-2.png","./icon-512-2.png","./manifest.webmanifest"]
 // The app's own address: the site root on Netlify, a folder on GitHub Pages.
 const HOME = new URL('./', location.href).pathname
 

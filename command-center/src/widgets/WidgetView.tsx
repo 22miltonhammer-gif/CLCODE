@@ -20,6 +20,7 @@ import { DailyGoals, Water } from '../views/Bento'
 import { Log, Tasks } from '../views/Lists'
 import type { ViewProps } from '../views/shared'
 import { BLOCKS, def, type StatId, type Widget } from './model'
+import { Summary } from './Summary'
 import { valueOf, type Data, type Point, type Value } from './values'
 
 const ICONS: Partial<Record<StatId, LucideIcon>> = {
@@ -196,6 +197,7 @@ function Body({ today, w }: ViewProps & { w: Widget }) {
 
 function block(w: Widget, props: ViewProps): ReactNode {
   switch (w.type) {
+    case 'summary': return <Summary {...props} />
     case 'goals': return <DailyGoals {...props} />
     case 'water': return <Water {...props} />
     case 'tasks': return <Tasks {...props} />
