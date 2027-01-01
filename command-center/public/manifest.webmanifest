@@ -1,6 +1,6 @@
 {
-  "name": "Command 2027",
-  "short_name": "Command",
+  "name": "Comet",
+  "short_name": "Comet",
   "description": "Log food, training, tasks, events and body stats from one input.",
   "start_url": "./",
   "scope": "./",

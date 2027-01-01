@@ -1,4 +1,4 @@
-# Command 2027
+# Comet
 
 A life dashboard for iPhone 13 with one input for everything: food, training, tasks, events and body stats.
 It installs to the Home Screen, works offline and keeps all data on the device.

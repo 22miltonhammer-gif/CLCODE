@@ -3,7 +3,7 @@
 import { createRequire } from 'node:module'
 const { chromium } = createRequire(import.meta.url)('playwright')
 
-// A C for Command that is also a progress ring, closing on its target. Drawn on a 512 grid.
+// A C for Comet that is also a progress ring, closing on its target. Drawn on a 512 grid.
 const DEFS = `<defs>
   <linearGradient id="o" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a3d"/><stop offset=".55" stop-color="#ff5500"/><stop offset="1" stop-color="#d93a00"/></linearGradient>
   <linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#ffe3d3"/></linearGradient>

@@ -33,7 +33,7 @@ function Version() {
 }
 
 async function exportBackup() {
-  const name = `command-backup-${dayOf(Date.now())}.json`
+  const name = `comet-backup-${dayOf(Date.now())}.json`
   const file = new File([backup()], name, { type: 'application/json' })
   // Installed iOS apps can't download files; the share sheet offers "Save to Files".
   if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
@@ -69,7 +69,7 @@ export function SettingsSheet({ targets, name, count, onClose }: { targets: Targ
     <Sheet title="Settings" onClose={onClose}>
       <label className="mx-5 mt-1 flex h-[52px] items-center gap-3 rounded-[16px] border border-line bg-bg px-4">
         <span className="font-medium">Your name</span>
-        <input key={name} defaultValue={name} maxLength={24} placeholder="Command" enterKeyHint="done" autoComplete="off" autoCorrect="off"
+        <input key={name} defaultValue={name} maxLength={24} placeholder="Comet" enterKeyHint="done" autoComplete="off" autoCorrect="off"
           onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }}
           onBlur={(e) => { if (e.target.value.trim() !== name) setName(e.target.value.trim()) }}
           className="h-11 min-w-0 flex-1 bg-transparent text-right text-[17px] font-semibold outline-none placeholder:text-mute" />

@@ -30,7 +30,7 @@ export function Header({ name, onAssistant, onSettings }: { name: string; onAssi
   return (
     <header className="flex shrink-0 items-center gap-2 px-4 pb-2.5 pt-1">
       <div className="min-w-0 flex-1">
-        <h1 className="truncate text-[24px] font-extrabold leading-7 tracking-tight">{name || 'Command'}</h1>
+        <h1 className="truncate text-[24px] font-extrabold leading-7 tracking-tight">{name || 'Comet'}</h1>
         <Link />
       </div>
       <Badge />

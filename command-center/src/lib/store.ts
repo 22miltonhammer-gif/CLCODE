@@ -111,6 +111,7 @@ export function eraseAll() {
 
 /* ---------- backup ---------- */
 
+// The app's first name. Changing it would make older backups unreadable.
 const APP = 'command-2027'
 export const backup = () =>
   JSON.stringify({ app: APP, version: 1, exported: new Date().toISOString(), name: state.name, targets: state.targets, entries: state.entries }, null, 1)
@@ -151,7 +152,7 @@ export function restore(json: string): { added: number; updated: number; skipped
   let data: unknown
   try { data = JSON.parse(json) } catch { throw new Error('That file isn’t a backup: it isn’t valid JSON.') }
   if (!isObj(data) || data.app !== APP || !Array.isArray(data.entries))
-    throw new Error('That file isn’t a Command backup. Choose one exported from this app.')
+    throw new Error('That file isn’t a Comet backup. Choose one exported from this app.')
   const good = data.entries.filter(isEntry)
   const merged = new Map(state.entries.map((e) => [e.id, e]))
   let updated = 0
