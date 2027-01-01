@@ -11,7 +11,7 @@ import { weekStreak } from './day'
 import { weeklySets } from './stats'
 import { activeSession, setProfile } from './store'
 import type { Workout } from './types'
-import { aboutWorkout, Button, equipmentLabel, useNav, useTraining, workoutMuscles } from './ui'
+import { aboutWorkout, Button, equipmentLabel, useDay, useNav, useTraining, workoutMuscles } from './ui'
 import { useStart } from './Workouts'
 
 /** The plan's workout for a weekday, as something that can be started. */
@@ -20,17 +20,22 @@ function planned(routine: ReturnType<typeof useTraining>['t']['routines'][number
   return d && { id: `plan-${d.weekday}`, name: d.title, focus: 'Full body', tier: routine.prefs.tier, items: d.items, note: d.reason }
 }
 
+/** What the Start button starts today: the plan's day, or else a pick that fits. */
+export function useNextWorkout() {
+  const { t } = useTraining()
+  const { today } = useDay()
+  const suggestion = useSuggestion()
+  const routine = t.routines.find((r) => r.active)
+  const plan = routine && planned(routine, weekday(today))
+  return { active: activeSession(t), routine, plan, workout: plan ?? suggestion, doneToday: t.sessions.some((s) => s.finished && s.day === today) }
+}
+
 export const Training = memo(function Training({ entries, targets, today }: ViewProps) {
   const { t, find } = useTraining()
   const nav = useNav()
   const start = useStart()
-  const suggestion = useSuggestion()
-  const active = activeSession(t)
-  const routine = t.routines.find((r) => r.active)
-  const plan = routine && planned(routine, weekday(today))
-  const doneToday = t.sessions.some((s) => s.finished && s.day === today)
+  const { active, routine, plan, workout, doneToday } = useNextWorkout()
   const next = routine && [1, 2, 3, 4, 5, 6, 7].find((n) => planned(routine, (weekday(today) + n) % 7))
-  const workout = plan ?? suggestion
   const week = weeks(entries, today, 1)[0].sessions
   const streak = weekStreak(entries, today)
   const sets = weeklySets(t, today, '7 days')

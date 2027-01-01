@@ -5,6 +5,7 @@ import { History, Quick, SessionPage } from './Log'
 import { PlanPage } from './Plan'
 import { Player, Summary } from './Player'
 import type { Route } from './ui'
+import { AddWidget, Customize, WidgetPage } from '../widgets/Customize'
 import { EditWorkout, Setup, WorkoutPage, Workouts } from './Workouts'
 
 function page(r: Route): ReactNode {
@@ -25,6 +26,9 @@ function page(r: Route): ReactNode {
     case 'session': return <SessionPage id={r.id} />
     case 'summary': return <Summary id={r.id} />
     case 'muscle': return <MusclePage muscle={r.muscle} />
+    case 'customize': return <Customize />
+    case 'addWidget': return <AddWidget />
+    case 'widget': return <WidgetPage key={r.id} id={r.id} />
   }
 }
 

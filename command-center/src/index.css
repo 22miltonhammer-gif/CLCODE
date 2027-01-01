@@ -127,6 +127,16 @@
   border: 1px solid var(--color-line);
   border-radius: 16px;
 }
+/* A widget in another colour: everything inside takes its shades from these. */
+.tone-orange, .tone-light {
+  --color-fg: #000; --color-soft: #1c1c1e; --color-hot-text: #000; --color-line: rgb(0 0 0 / 0.14); --color-fill: rgb(0 0 0 / 0.2);
+  color: #000;
+}
+.tone-orange { --color-card: #ff5500; --color-mute: rgb(0 0 0 / 0.74); --color-hot: #000; --on-hot: #ff6a1f; --bar: rgb(0 0 0 / 0.36); --ring: #000; --ring-track: rgb(0 0 0 / 0.18); }
+.tone-light { --color-card: #f5f5f7; --color-mute: #5b5b61; --color-hot: #ff5500; --bar: #b4b4ba; --ring-track: #ffd9c4; }
+.tone-orange .card, .tone-light .card { border-color: transparent; }
+.tone-orange .press-row:active, .tone-light .press-row:active { background: rgb(0 0 0 / 0.1); }
+
 .display {
   font-family: 'Saira', var(--font-sans);
   font-stretch: 55%;

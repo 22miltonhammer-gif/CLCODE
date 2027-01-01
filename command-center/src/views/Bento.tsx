@@ -1,7 +1,7 @@
-import { Beef, Check, Droplet, Dumbbell, Minus, Plus } from 'lucide-react'
-import { Card, Ring } from '../ui/kit'
+import { Check, Droplet, Minus, Plus } from 'lucide-react'
+import { Card } from '../ui/kit'
 import { tick } from '../lib/haptics'
-import { dayPercent, goals, logsToday, statsFor, weeks } from '../lib/stats'
+import { dayPercent, goals, logsToday, statsFor } from '../lib/stats'
 import { diffDays, weekday, YEAR, zoned } from '../lib/time'
 import type { Metric } from '../lib/types'
 import { useCountTo } from '../ui/hooks'
@@ -26,7 +26,7 @@ const Big = ({ value, unit }: { value: string; unit: string }) => (
   </p>
 )
 
-function DailyGoals({ entries, targets, today }: ViewProps) {
+export function DailyGoals({ entries, targets, today }: ViewProps) {
   const list = goals(entries, today, targets)
   const done = list.filter((g) => g.done).length
   const percent = useCountTo(dayPercent(list, logsToday(entries, today)))
@@ -64,7 +64,7 @@ function DailyGoals({ entries, targets, today }: ViewProps) {
   )
 }
 
-function Water({ entries, targets, today, onLog, onDelete, onType }: ViewProps) {
+export function Water({ entries, targets, today, onLog, onDelete, onType }: ViewProps) {
   const ml = statsFor(entries, today).water
   const share = Math.min(1, ml / targets.water)
   const glasses = Math.ceil(targets.water / GLASS)
@@ -72,7 +72,7 @@ function Water({ entries, targets, today, onLog, onDelete, onType }: ViewProps) 
     .reduce<Metric | null>((a, b) => (a && a.created > b.created ? a : b), null)
   const add = () => onLog({ kind: 'metric', metric: 'water', value: GLASS, text: `water ${GLASS}ml`, day: today, time: zoned(Date.now()).time })
   return (
-    <Card title="Water" Icon={Droplet} aside={`${targets.water / 1000} l goal`} className="col-span-2">
+    <Card title="Water" Icon={Droplet} aside={`${targets.water / 1000} l goal`}>
       <div className="flex items-end justify-between gap-4">
         <div className="min-w-0 flex-1">
           <button onClick={() => onType('water ')} aria-label={`Water ${ml} millilitres. Type an amount`} className="block min-h-11 text-left">
@@ -100,53 +100,5 @@ function Water({ entries, targets, today, onLog, onDelete, onType }: ViewProps) 
         </svg>
       </div>
     </Card>
-  )
-}
-
-function Training({ entries, targets, today, onTab }: ViewProps) {
-  const wk = weeks(entries, today, 8)
-  const now = wk[7]
-  const top = Math.max(1, ...wk.map((w) => w.minutes))
-  return (
-    <button onClick={() => { tick(); onTab(3) }} className="press block text-left" aria-label={`Training: ${now.sessions} of ${targets.sessions} sessions this week. Open Matrix`}>
-      <Card title="Training" Icon={Dumbbell} aside="8 weeks" className="h-full">
-        <Big value={String(now.sessions)} unit={`of ${targets.sessions} this week`} />
-        <div className="mt-3 flex h-[58px] items-end gap-1">
-          {wk.map((w, i) => (
-            <div key={w.start} className={`flex-1 rounded-[4px] ${i === 7 && w.minutes ? 'bg-gradient-to-t from-hot to-peach' : w.minutes ? 'bg-[#6e6e73]' : 'bg-line'}`}
-              style={{ height: w.minutes ? `${Math.max(8, (w.minutes / top) * 100)}%` : 4 }} />
-          ))}
-        </div>
-      </Card>
-    </button>
-  )
-}
-
-function Protein({ entries, targets, today, onTab }: ViewProps) {
-  const p = Math.round(statsFor(entries, today).macros.p)
-  return (
-    <button onClick={() => { tick(); onTab(1) }} className="press block text-left" aria-label={`Protein: ${p} of ${targets.p} grams. Open Nutrition`}>
-      <Card title="Protein" Icon={Beef} className="flex h-full flex-col">
-        <div className="mt-2 grid flex-1 place-items-center">
-          <Ring share={p / targets.p} size={106} width={11}>
-            <div className="display text-[34px] leading-8">{p}</div>
-            <div className="text-[12px] leading-4 text-mute">of {targets.p} g</div>
-          </Ring>
-        </div>
-      </Card>
-    </button>
-  )
-}
-
-export function Bento(props: ViewProps) {
-  return (
-    <div className="space-y-2.5">
-      <DailyGoals {...props} />
-      <div className="grid grid-cols-2 gap-2.5">
-        <Water {...props} />
-        <Training {...props} />
-        <Protein {...props} />
-      </div>
-    </div>
   )
 }

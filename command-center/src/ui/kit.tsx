@@ -70,9 +70,9 @@ export function Ring({ share, size, width, children }: { share: number; size: nu
         <defs>
           <linearGradient id="ember" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#ffb27a" /><stop offset=".45" stopColor="#ff5500" /></linearGradient>
         </defs>
-        <circle cx={size / 2} cy={size / 2} r={r} stroke="#3a2418" />
+        <circle cx={size / 2} cy={size / 2} r={r} stroke="var(--ring-track, #3a2418)" />
         {share > 0 && (
-          <circle cx={size / 2} cy={size / 2} r={r} stroke="url(#ember)" strokeLinecap="round" strokeDasharray={len}
+          <circle cx={size / 2} cy={size / 2} r={r} stroke="var(--ring, url(#ember))" strokeLinecap="round" strokeDasharray={len}
             strokeDashoffset={len * (1 - Math.min(1, share))} className="transition-[stroke-dashoffset] duration-500" />
         )}
       </svg>

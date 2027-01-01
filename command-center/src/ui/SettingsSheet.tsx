@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { Download, Upload } from 'lucide-react'
+import { Download, LayoutGrid, Upload } from 'lucide-react'
 import { screenReport } from '../lib/screen'
 import { backup, eraseAll, restore, setName, setTargets } from '../lib/store'
 import { dayOf } from '../lib/time'
 import type { Targets } from '../lib/types'
 import { checkUpdate, restart, signIn, type UpdateState } from '../lib/update'
+import { useNav } from '../training/ui'
 import { Sheet } from './Sheet'
 
 const FIELDS: [keyof Targets, string, string][] = [
@@ -51,6 +52,7 @@ async function exportBackup() {
 }
 
 export function SettingsSheet({ targets, name, count, onClose }: { targets: Targets; name: string; count: number; onClose: () => void }) {
+  const nav = useNav()
   const file = useRef<HTMLInputElement>(null)
   const [message, setMessage] = useState('')
   const [confirming, setConfirming] = useState(false)
@@ -74,6 +76,7 @@ export function SettingsSheet({ targets, name, count, onClose }: { targets: Targ
           onBlur={(e) => { if (e.target.value.trim() !== name) setName(e.target.value.trim()) }}
           className="h-11 min-w-0 flex-1 bg-transparent text-right text-[17px] font-semibold outline-none placeholder:text-mute" />
       </label>
+      <button onClick={() => { onClose(); nav.push({ name: 'customize' }) }} className="press mx-5 mt-2 flex h-[52px] w-[calc(100%-40px)] items-center gap-2 rounded-[16px] border border-line bg-bg px-4 font-medium"><LayoutGrid size={18} className="text-hot-text" aria-hidden /> Customize Today</button>
       <h3 className="px-5 pt-5 text-[17px] font-bold">Targets</h3>
       <div className="mx-5 mt-2 grid grid-cols-2 gap-2">
         {FIELDS.map(([key, label, unit]) => (
