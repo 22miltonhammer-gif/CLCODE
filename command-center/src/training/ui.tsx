@@ -1,4 +1,5 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { enter } from '../ui/motion'
 import { ChevronLeft, Minus, Plus } from 'lucide-react'
 import { tick } from '../lib/haptics'
 import { useStore } from '../lib/store'
@@ -35,6 +36,8 @@ export function Screen({ title, children, footer, aside, onBack }: { title: stri
   const nav = useNav()
   const { error } = useStore()
   const page = useRef<HTMLDivElement>(null)
+  const list = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => enter(list.current!), [])
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null
     page.current!.focus({ preventScroll: true })
@@ -42,7 +45,7 @@ export function Screen({ title, children, footer, aside, onBack }: { title: stri
   }, [])
   return (
     <div ref={page} role="dialog" aria-modal aria-label={title} tabIndex={-1}
-      className="rise absolute inset-0 flex flex-col bg-bg pt-[env(safe-area-inset-top)] outline-none"
+      className="absolute inset-0 flex flex-col bg-bg pt-[env(safe-area-inset-top)] outline-none"
       onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); (onBack ?? nav.pop)() } }}>
       <header className="flex h-14 shrink-0 items-center gap-1 pl-1.5 pr-3">
         <button onClick={() => { tick(); (onBack ?? nav.pop)() }} aria-label="Back" className="press grid size-11 shrink-0 place-items-center"><ChevronLeft size={26} /></button>
@@ -50,7 +53,7 @@ export function Screen({ title, children, footer, aside, onBack }: { title: stri
         {aside}
       </header>
       {error && <p role="alert" className="mx-4 mb-2 shrink-0 rounded-[16px] bg-hot px-4 py-3 text-[14px] font-semibold text-black">{error}</p>}
-      <div className={`min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 [scrollbar-width:none] ${footer ? 'pb-4' : 'pb-[max(24px,env(safe-area-inset-bottom))]'}`}>{children}</div>
+      <div ref={list} className={`min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 [scrollbar-width:none] ${footer ? 'pb-4' : 'pb-[max(24px,env(safe-area-inset-bottom))]'}`}>{children}</div>
       {footer && <div className="shrink-0 border-t border-line bg-bg px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3">{footer}</div>}
     </div>
   )

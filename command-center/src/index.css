@@ -166,9 +166,40 @@
 .land { animation: land 900ms var(--ease-out); }
 @keyframes rise { from { transform: translateY(16px); opacity: 0; } }
 .rise { animation: rise 200ms var(--ease-out); }
+/* Pages slide in over the one below, which drifts aside and dims. */
+@keyframes page-in { from { transform: translateX(100%); } }
+@keyframes page-out { to { transform: translateX(100%); } }
+@keyframes dim { from { opacity: 0; } }
+@keyframes undim { to { opacity: 0; } }
+@keyframes fade-out { to { opacity: 0; } }
+.page::before { content: ''; position: absolute; inset: 0; background: rgb(0 0 0 / 0.6); animation: dim 420ms; }
+.page > div { animation: page-in 420ms cubic-bezier(0.32, 0.72, 0, 1); transition: transform 420ms cubic-bezier(0.32, 0.72, 0, 1); }
+.page[inert] > div { transform: translateX(-28%); }
+.page-out, .page-still { pointer-events: none; }
+.page-out::before { animation: undim 320ms forwards; }
+.page-out > div { animation: page-out 320ms cubic-bezier(0.32, 0.72, 0, 1) forwards; }
+.page-still::before, .page-still > div, .page-out > div *, .page-still > div * { animation: none; }
+/* The first rows of a page follow it in, one after the other. */
+.enter > * { animation: follow 420ms var(--ease-out) backwards; }
+.enter > :nth-child(1) { animation-delay: 60ms; }
+.enter > :nth-child(2) { animation-delay: 100ms; }
+.enter > :nth-child(3) { animation-delay: 140ms; }
+.enter > :nth-child(4) { animation-delay: 180ms; }
+.enter > :nth-child(5) { animation-delay: 220ms; }
+.enter > :nth-child(6) { animation-delay: 260ms; }
+.enter > :nth-child(7) { animation-delay: 300ms; }
+.enter > :nth-child(n + 8) { animation-delay: 340ms; }
+.enter > :nth-child(n + 25) { animation: none; } /* far below the screen */
+@keyframes follow { from { transform: translateY(28px); opacity: 0; } }
+
 @keyframes draw { from { stroke-dashoffset: 1; } }
 .draw { stroke-dasharray: 1; animation: draw 160ms var(--ease-out); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
+  /* A short fade instead of movement. */
+  .page > div, .sheet { animation: dim 220ms !important; }
+  .page-out > div { animation: fade-out 220ms forwards !important; }
+  .page[inert] > div { transform: none; }
+  .page-still > div, .enter > * { animation: none !important; }
 }

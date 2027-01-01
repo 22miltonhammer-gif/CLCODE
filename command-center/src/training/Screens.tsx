@@ -30,5 +30,5 @@ function page(r: Route): ReactNode {
 
 /** Pages opened from the Training tab. Lower ones stay mounted, so going back finds them as they were. */
 export const Screens = ({ stack }: { stack: Route[] }) => stack.map((r, i) => (
-  <div key={`${i} ${r.name}`} className="absolute inset-0 z-20" inert={i < stack.length - 1}>{page(r)}</div>
+  <div key={`${i} ${r.name}`} className="page absolute inset-0 z-20" inert={i < stack.length - 1}>{page(r)}</div>
 ))

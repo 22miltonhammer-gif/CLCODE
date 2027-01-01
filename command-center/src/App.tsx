@@ -7,6 +7,7 @@ import { AssistantSheet, EMPTY_CHAT } from './ui/AssistantSheet'
 import { EntrySheet } from './ui/EntrySheet'
 import { useKeyboard, useToday } from './ui/hooks'
 import { KIND } from './ui/kit'
+import { ghost } from './ui/motion'
 import { usePager } from './ui/usePager'
 import { Omnibar } from './ui/Omnibar'
 import { SettingsSheet } from './ui/SettingsSheet'
@@ -47,11 +48,12 @@ export function App() {
   const [latest, setLatest] = useState<string | null>(null)
   const [toast, setToast] = useState<Toast | null>(null)
   const [stack, setStack] = useState<Route[]>([])
+  const app = useRef<HTMLDivElement>(null)
   const nav = useMemo<Nav>(() => ({
     push: (r) => { setToast(null); setStack((s) => [...s, r]) },
-    pop: () => setStack((s) => s.slice(0, -1)),
-    replace: (r) => setStack((s) => [...s.slice(0, -1), r]),
-    home: () => setStack([]),
+    pop: () => { ghost(app.current, true); setStack((s) => s.slice(0, -1)) },
+    replace: (r) => { ghost(app.current, false); setStack((s) => [...s.slice(0, -1), r]) },
+    home: () => { ghost(app.current, true); setStack([]) },
   }), [])
   const day = useMemo(() => ({ entries, today }), [entries, today])
   const bar = useRef<TabBarHandle>(null)
@@ -103,7 +105,7 @@ export function App() {
 
   return (
     <NavContext value={nav}><DayContext value={day}>
-    <div className="app">
+    <div ref={app} className="app">
       <div className="flex min-h-0 flex-1 flex-col" inert={covered}>
         {!keyboard && (
           <Header name={name} onAssistant={__ASSISTANT__ ? () => { tick(); setToast(null); setAssistant(true) } : undefined} onSettings={() => { tick(); setSettings(true) }} />
