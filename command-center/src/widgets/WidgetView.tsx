@@ -1,9 +1,12 @@
 import type { ReactNode } from 'react'
-import { Activity, Apple, CalendarClock, CheckCheck, Droplet, Dumbbell, Flame, Footprints, HeartPulse, Play, Scale, Trophy, type LucideIcon } from 'lucide-react'
+import { Activity, Apple, CalendarClock, CheckCheck, Droplet, Dumbbell, Flame, Footprints, HeartPulse, Play, Repeat, Scale, Target, Trophy, type LucideIcon } from 'lucide-react'
+import { HabitList } from '../habits/Habits'
 import { tick } from '../lib/haptics'
+import { upcoming } from '../lib/repeat'
+import { useStore } from '../lib/store'
 import { stampOf } from '../lib/parse'
 import { statsFor } from '../lib/stats'
-import { relDay } from '../lib/time'
+import { addDays, relDay } from '../lib/time'
 import type { Event } from '../lib/types'
 import { BodyMap } from '../training/BodyMap'
 import { setShade } from '../training/Body'
@@ -20,7 +23,7 @@ import { BLOCKS, def, type StatId, type Widget } from './model'
 import { valueOf, type Data, type Point, type Value } from './values'
 
 const ICONS: Partial<Record<StatId, LucideIcon>> = {
-  water: Droplet, strongest: Trophy, record: Trophy, mostTrained: Flame, weekStreak: Flame, dayStreak: Flame, weight: Scale, steps: Footprints, rhr: HeartPulse, hrv: HeartPulse, bodyfat: Scale, tasks: CheckCheck, muscleScore: Activity,
+  water: Droplet, strongest: Trophy, record: Trophy, mostTrained: Flame, weekStreak: Flame, dayStreak: Flame, weight: Scale, steps: Footprints, rhr: HeartPulse, hrv: HeartPulse, bodyfat: Scale, tasks: CheckCheck, weightGoal: Target, habitStreak: Repeat, habitDays: Repeat, muscleScore: Activity,
 }
 const iconOf = (s: StatId) => ICONS[s] ?? (def(s).group === 'Food' ? Apple : Dumbbell)
 const ago = (p: Point[]) => p.map((x) => `${x.label}: ${Math.round(x.value * 10) / 10}`).join('; ')
@@ -53,7 +56,7 @@ function Mini({ v }: { v: Value }) {
 }
 
 function StatBody({ w, v }: { w: Widget; v: Value }) {
-  if (v.value === undefined) return <p className="flex flex-1 flex-col justify-center py-4 text-[14px] leading-[18px] text-mute"><b className="text-[17px] leading-6 text-fg">{v.note?.startsWith('Type') ? 'Nothing logged' : 'Not enough data'}</b>{v.note ?? 'Log a workout to fill this in'}</p>
+  if (v.value === undefined) return <p className="flex flex-1 flex-col justify-center py-4 text-[14px] leading-[18px] text-mute"><b className="text-[17px] leading-6 text-fg">{v.note?.startsWith('Type') ? 'Nothing logged' : v.note?.startsWith('Tap') ? 'Not set up yet' : 'Not enough data'}</b>{v.note ?? 'Log a workout to fill this in'}</p>
   const share = v.goal ? v.value / v.goal : 0
   if (w.look === 'ring') return (
     <div className="mt-2 grid flex-1 place-items-center">
@@ -98,7 +101,10 @@ function Stat({ w, data, onTab }: { w: Widget; data: Data; onTab: (i: number) =>
 
 function Upcoming({ w, entries, today, onOpen, onType }: ViewProps & { w: Widget }) {
   const now = Date.now()
-  const list = entries.filter((e): e is Event => e.kind === 'event' && (e.day > today || (e.day === today && (!e.time || stampOf(e) >= now))))
+  const events = entries.filter((e): e is Event => e.kind === 'event')
+  const ahead = (e: { day: string; time?: string }) => e.day > today || !e.time || stampOf(e) >= now
+  // A repeating event that was earlier today shows its next date instead.
+  const list = events.flatMap((e) => upcoming([e], today, today).flatMap((x) => (ahead(x) ? [x] : x.repeat ? upcoming([e], addDays(today, 1), today) : [])))
     .sort((a, b) => stampOf(a) - stampOf(b)).slice(0, w.size === 'small' ? 2 : 4)
   return (
     <Card title={BLOCKS.upcoming} Icon={CalendarClock} className="h-full min-h-[156px]">
@@ -194,6 +200,7 @@ function block(w: Widget, props: ViewProps): ReactNode {
     case 'water': return <Water {...props} />
     case 'tasks': return <Tasks {...props} />
     case 'log': return <Log {...props} />
+    case 'habits': return <HabitList {...props} />
     case 'upcoming': return <Upcoming w={w} {...props} />
     case 'macros': return <MacroBars {...props} />
     case 'workout': return <NextWorkout />
@@ -205,7 +212,8 @@ function block(w: Widget, props: ViewProps): ReactNode {
 /** One widget, filling the space it is given. */
 export function WidgetView({ w, props }: { w: Widget; props: ViewProps }) {
   const { t } = useTraining()
+  const { habits, weightGoal } = useStore()
   const { entries, targets, today, onTab } = props
-  return <div className={`h-full ${w.tone ? `tone-${w.tone}` : ''}`}>{w.type === 'stat' ? <Stat w={w} data={{ entries, targets, today, t }} onTab={onTab} /> : block(w, props)}</div>
+  return <div className={`h-full ${w.tone ? `tone-${w.tone}` : ''}`}>{w.type === 'stat' ? <Stat w={w} data={{ entries, targets, today, t, habits, weightGoal }} onTab={onTab} /> : block(w, props)}</div>
 }
 export const span = (w: Pick<Widget, 'size'>) => `min-w-0 ${w.size === 'wide' ? 'col-span-2' : ''}`

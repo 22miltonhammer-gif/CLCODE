@@ -1,5 +1,6 @@
 import { metricValue, workoutSummary } from './parse'
 import { dayPercent, goals, logsToday, mealsOn, queue, series, statsFor, weeks } from './stats'
+import { ruleInline, scheduled } from './repeat'
 import { addDays, longDate, zoned } from './time'
 import { METRICS, type Entry, type MetricName, type Targets } from './types'
 
@@ -37,9 +38,9 @@ export function snapshot(entries: Entry[], today: string, t: Targets, now: numbe
     return last ? [`${METRICS[m].label}: ${all.slice(-4).map((e) => `${metricValue(m, e.value)} (${longDate(e.day)})`).join(', ')}`] : []
   }))
   group('Open tasks', entries.filter((e) => e.kind === 'task' && !e.doneAt)
-    .sort((a, b) => a.day.localeCompare(b.day)).slice(0, 15).map((e) => e.kind === 'task' ? `${e.title}, priority ${e.pri}${e.hasDue ? `, due ${longDate(e.day)}` : ''}` : ''))
+    .sort((a, b) => a.day.localeCompare(b.day)).slice(0, 15).map((e) => e.kind === 'task' ? `${e.title}, priority ${e.pri}${e.repeat ? `, ${ruleInline(e.repeat)}` : ''}${e.hasDue ? `, due ${longDate(e.day)}` : ''}` : ''))
   group('Done today', queue(entries, today).done.slice(0, 8).map((e) => e.title))
-  group('Events, next 14 days', entries.filter((e) => e.kind === 'event' && e.day >= today && e.day <= addDays(today, 14))
+  group('Events, next 14 days', scheduled(entries.filter((e) => e.kind === 'event'), today, addDays(today, 14), today)
     .sort((a, b) => (a.day + (a.time ?? '')).localeCompare(b.day + (b.time ?? ''))).slice(0, 15)
     .map((e) => e.kind === 'event' ? `${longDate(e.day)}${e.time ? ` ${e.time}` : ', all day'}: ${e.title}` : ''))
   return clip(lines.join('\n'), 7900)

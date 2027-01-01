@@ -58,3 +58,5 @@ export function relDay(d: Day, today: Day) {
   const n = diffDays(d, today)
   return n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : n === -1 ? 'Yesterday' : longDate(d)
 }
+/** For the middle of a sentence: "today", but still "Thu 1 Apr". */
+export const relInline = (d: Day, today: Day) => relDay(d, today).replace(/^(Today|Tomorrow|Yesterday)$/, (x) => x.toLowerCase())

@@ -5,7 +5,7 @@ import { tick } from '../lib/haptics'
 import type { Draft, Entry, Kind } from '../lib/types'
 import { KIND } from './kit'
 
-const EXAMPLES = ['300ml milk, 2 eggs, 30g whey', 'leg workout 50m', 'meeting tomorrow at 14:00', 'todo ', 'water 500ml', 'weight ']
+const EXAMPLES = ['300ml milk, 2 eggs, 30g whey', 'leg workout 50m', 'meeting tomorrow at 14:00', 'todo laundry every sunday', 'water 500ml', 'weight ', 'todo ']
 
 /** Lines typed before, newest first, for one-tap repeats. */
 function recents(entries: Entry[]) {

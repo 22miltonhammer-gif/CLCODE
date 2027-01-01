@@ -1,7 +1,9 @@
 import { Check, Droplet, Minus, Plus } from 'lucide-react'
 import { Card } from '../ui/kit'
 import { tick } from '../lib/haptics'
+import { habitsToday } from '../lib/habits'
 import { dayPercent, goals, logsToday, statsFor } from '../lib/stats'
+import { useStore } from '../lib/store'
 import { diffDays, weekday, YEAR, zoned } from '../lib/time'
 import type { Metric } from '../lib/types'
 import { useCountTo } from '../ui/hooks'
@@ -27,7 +29,8 @@ const Big = ({ value, unit }: { value: string; unit: string }) => (
 )
 
 export function DailyGoals({ entries, targets, today }: ViewProps) {
-  const list = goals(entries, today, targets)
+  const { habits } = useStore()
+  const list = goals(entries, today, targets, habitsToday(habits, entries, today))
   const done = list.filter((g) => g.done).length
   const percent = useCountTo(dayPercent(list, logsToday(entries, today)))
   const name = FULL[weekday(today)]
@@ -41,13 +44,13 @@ export function DailyGoals({ entries, targets, today }: ViewProps) {
         <div className="display text-[42px] leading-[39px] text-hot">{percent}%</div>
       </div>
       <p className="-mt-6 text-right text-[13px] text-mute">{done} of {list.length} daily goals</p>
-      <ul className="mt-4 grid grid-cols-4 gap-1.5">
+      <ul className="mt-4 grid auto-cols-fr grid-flow-col gap-1.5">
         {list.map((g) => (
           <li key={g.label}>
             <div className="h-1.5 overflow-hidden rounded-full bg-fill" role="progressbar" aria-label={g.label} aria-valuenow={Math.round(g.share * 100)}>
               <div className="ember h-full origin-left rounded-full transition-[width] duration-700 ease-out" style={{ width: `${g.share * 100}%` }} />
             </div>
-            <div className={`mt-1.5 flex items-center gap-0.5 text-[12px] leading-4 ${g.done ? 'font-semibold' : 'text-mute'}`}>
+            <div className={`mt-1.5 flex items-center gap-0.5 ${list.length > 4 ? 'text-[11px] tracking-tight' : 'text-[12px]'} leading-4 ${g.done ? 'font-semibold' : 'text-mute'}`}>
               {g.label}{g.done && <Check size={11} strokeWidth={3.5} className="text-hot-text" aria-label="done" />}
             </div>
           </li>

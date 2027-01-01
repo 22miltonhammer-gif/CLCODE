@@ -1,4 +1,5 @@
 import { sumMacros } from './parse'
+import { dueDay, occurrence, repeats } from './repeat'
 import { addDays, dayOf, startOfWeek, toEpoch, type Day } from './time'
 import type { Entry, Food, Macros, Metric, MetricName, Task, Targets } from './types'
 
@@ -37,7 +38,7 @@ function index(entries: Entry[]) {
       s.metrics++
       if (e.metric === 'water') s.water += e.value
     }
-    else if (e.kind === 'note') at(e.day)
+    else if (e.kind === 'note' || e.kind === 'habit') at(e.day)
     else if (e.kind === 'task' && e.doneAt) at(dayOf(e.doneAt)).tasksDone++
   }
   cache = { entries, days }
@@ -78,6 +79,7 @@ export function weeks(entries: Entry[], today: Day, n: number) {
 export function queue(entries: Entry[], today: Day) {
   const tasks = entries.filter((e): e is Task => e.kind === 'task')
   const open = tasks.filter((t) => !t.doneAt && (!t.hasDue || t.day <= today))
+    .map((t) => (repeats(t) ? occurrence(t, dueDay(t, today)) : t))
     .sort((a, b) => a.pri - b.pri || +b.hasDue - +a.hasDue || a.created - b.created)
   const done = tasks.filter((t) => t.doneAt && dayOf(t.doneAt) === today).sort((a, b) => b.doneAt! - a.doneAt!)
   return { open, done }
@@ -109,7 +111,7 @@ export function habit(entries: Entry[], today: Day, test: (d: DayStats) => boole
 }
 
 /** The daily goals. Training counts on rest days once the week's sessions are done. */
-export function goals(entries: Entry[], today: Day, t: Targets) {
+export function goals(entries: Entry[], today: Day, t: Targets, habits = { goal: 0, done: 0 }) {
   const s = statsFor(entries, today)
   const q = queue(entries, today)
   const sessions = weeks(entries, today, 1)[0].sessions
@@ -122,6 +124,8 @@ export function goals(entries: Entry[], today: Day, t: Targets) {
     part('Protein', s.macros.p, t.p),
     part('Training', s.workouts > 0 || sessions >= t.sessions ? 1 : 0, 1),
     part('Tasks', q.done.length, q.done.length + q.open.length || 1),
+    // Only for those who keep habits, on days that need one.
+    ...(habits.goal ? [part('Habits', habits.done, habits.goal)] : []),
   ]
 }
 
@@ -133,7 +137,7 @@ export function logsToday(entries: Entry[], today: Day) {
 }
 
 /**
- * How far the day is, 0 to 100. The four goals weigh the same, and every log closes 5% of
+ * How far the day is, 0 to 100. The goals weigh the same, and every log closes 5% of
  * whatever is left, so anything logged counts. 100 only when all goals are done.
  */
 export function dayPercent(list: { share: number; done: boolean }[], logs: number) {

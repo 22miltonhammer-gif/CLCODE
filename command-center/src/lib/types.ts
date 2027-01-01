@@ -1,11 +1,16 @@
 import type { Day } from './time'
 
-export type Kind = 'food' | 'workout' | 'event' | 'task' | 'metric' | 'note'
+export type Kind = 'food' | 'workout' | 'event' | 'task' | 'metric' | 'note' | 'habit'
 export type MetricName = 'weight' | 'hrv' | 'rhr' | 'sleep' | 'steps' | 'bodyfat' | 'water'
 export type Macros = { kcal: number; p: number; c: number; f: number }
 /** `known: false` means nothing in the food table matched, so it counts as zero. */
 /** `water` is ml, for water logged as part of a meal. `via` is the USDA food it was matched to. */
 export type FoodItem = Macros & { name: string; qty: string; known: boolean; water?: number; via?: string }
+
+/** Repeats every so many days, weeks, months or years, counted from a date. Weekly ones name their days, 0 = Monday. */
+export type Repeat = { every: number; unit: 'day' | 'week' | 'month' | 'year'; from: Day; days?: number[]; until?: Day }
+/** `skip` are the dates taken out by hand. */
+type Repeats = { repeat?: Repeat; skip?: Day[] }
 
 type Base = {
   id: string
@@ -25,13 +30,17 @@ export type Workout = Base & {
   /** kg lifted in all, for sessions from Training, where sets differ. */
   volume?: number
 }
-export type Event = Base & { kind: 'event'; title: string; end?: string; deadline?: boolean }
-export type Task = Base & {
+export type Event = Base & Repeats & { kind: 'event'; title: string; end?: string; deadline?: boolean }
+export type Task = Base & Repeats & {
   kind: 'task'; title: string; pri: 1 | 2 | 3; hasDue: boolean; doneAt?: number
+  /** On a finished date of a repeating task: the task it came from. */
+  of?: string
 }
 export type Metric = Base & { kind: 'metric'; metric: MetricName; value: number }
 export type Note = Base & { kind: 'note'; title: string }
-export type Entry = Food | Workout | Event | Task | Metric | Note
+/** One day a habit was done. */
+export type Tick = Base & { kind: 'habit'; habit: string; title: string }
+export type Entry = Food | Workout | Event | Task | Metric | Note | Tick
 
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never
 export type Draft = DistributiveOmit<Entry, 'id' | 'created'>

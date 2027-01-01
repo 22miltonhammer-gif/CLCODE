@@ -1,6 +1,7 @@
 import { findFood, JOINED } from './foods'
-import { addDays, isDay, relDay, toEpoch, weekday, zoned, type Day } from './time'
-import { METRICS, type Draft, type FoodItem, type Kind, type Macros, type MetricName, type Workout } from './types'
+import { anchor, findRule, oddRule, ruleInline, ruleLabel } from './repeat'
+import { addDays, isDay, relDay, relInline, toEpoch, weekday, zoned, type Day } from './time'
+import { METRICS, type Draft, type FoodItem, type Kind, type Macros, type MetricName, type Repeat, type Workout } from './types'
 
 export type Parsed = { draft: Draft; summary: string; warning?: string; info?: string }
 
@@ -23,14 +24,15 @@ export function minutesLabel(m: number) {
 
 /* ---------- dates and times ---------- */
 
-type When = { day?: Day; time?: string; end?: string; deadline: boolean; rest: string }
+/** `given` is a date that was typed, unlike one worked out from the time. */
+type When = { day?: Day; given?: Day; time?: string; end?: string; deadline: boolean; repeat?: Repeat; rest: string }
 
 const WD = '(mon|tue|wed|thu|fri|sat|sun(?![ -]?dried))(?:day|s|sday|nesday|rs|rsday|urday)?'
 const MO = '(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)(?:uary|ruary|ch|il|e|y|ust|t|tember|ober|ember)?'
 const MONTH_KEYS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
 const WD_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']
 
-function when(text: string, now: number): When {
+function when(text: string, now: number, rules = false): When {
   const { day: today, time: nowTime } = zoned(now)
   const w: When = { deadline: /\b(deadline|due)\b/i.test(text), rest: ` ${text} ` }
 
@@ -42,6 +44,18 @@ function when(text: string, now: number): When {
       return true
     }
     return false
+  }
+  const rule = rules ? findRule(w.rest) : null
+  let until: Day | undefined, tail = ''
+  if (rule) {
+    w.rest = rule.rest.replace(/\bstart(?:ing|s)?\b/i, ' ')
+    take(/\b(?:until|till|through)\s+(.+)$/i, (m) => {
+      const end = when(m[1], now)
+      if (!end.given) return false
+      until = end.given
+      tail = `${end.time ? ` ${end.time}${end.end ? `-${end.end}` : ''}` : ''} ${end.rest}`
+    })
+    w.rest += tail
   }
   const by = String.raw`\b(?:(by|before|on|this|next|from|the)\s+)?`
   const mark = (m: RegExpExecArray) => {
@@ -96,6 +110,8 @@ function when(text: string, now: number): When {
     take(/\bnext\s+week\b/i, () => { w.day = addDays(today, 7) })
   )
 
+  w.given = w.day
+
   // Times.
   const to24 = (h: string, m: string | undefined, half?: string) => {
     let hour = +h
@@ -128,6 +144,10 @@ function when(text: string, now: number): When {
 
   w.rest = squash(w.rest)
   // A bare clock time that has passed is about tomorrow; callers that log the past ignore this.
+  if (rule) {
+    const tied = anchor(rule.found, w.given ?? (w.time && w.time < nowTime ? addDays(today, 1) : today), until)
+    if (tied) Object.assign(w, tied)
+  }
   if (w.time && !w.day) w.day = w.time < nowTime ? undefined : today
   return w
 }
@@ -401,10 +421,11 @@ export function parse(input: string, now: number, force?: Kind): Parsed | null {
   if (kind === 'metric') kind = undefined
 
   // In "5k run 22:30" the colon is a finish time, not an appointment.
-  const looksTimed = !/\b(at|@)\s*\d{1,2}:\d/i.test(body) && /\b\d{1,3}:[0-5]\d\b/.test(body) &&
+  const mayRepeat = !kind || kind === 'event' || kind === 'task'
+  const looksTimed = !(mayRepeat && findRule(body)) && !/\b(at|@)\s*\d{1,2}:\d/i.test(body) && /\b\d{1,3}:[0-5]\d\b/.test(body) &&
     /\b\d+(?:[.,]\d+)?\s*(?:km|k|mi|miles?)\b/i.test(body) && !!parseWorkout(body)
   const w = looksTimed && kind !== 'event'
-    ? { ...when(body.replace(/\b\d{1,3}:[0-5]\d\b/, ''), now), rest: '' } : when(body, now)
+    ? { ...when(body.replace(/\b\d{1,3}:[0-5]\d\b/, ''), now), rest: '' } : when(body, now, mayRepeat)
   if (looksTimed) w.rest = body.replace(/\b(yesterday|today)\b/i, ' ')
   const dated = !!(w.day || w.time)
   const future = (w.day ?? today) > today || (!!w.time && !!w.day && w.day === today && w.time > nowTime)
@@ -437,14 +458,18 @@ export function parse(input: string, now: number, force?: Kind): Parsed | null {
       summary: [work.activity, workoutSummary(work)].filter(Boolean).join(', ') + onDay(stamp.day),
     }
   }
+  const repeating = (r: Repeat, day: Day) => `${ruleLabel(r)}, first ${relInline(day, today)}`
+  const odd = mayRepeat && oddRule(body) ? 'Comet can’t repeat on “the first Monday” yet. Try a date, like “every month on the 1st”.' : undefined
   const asEvent = (): Parsed => {
     // A bare time that has already passed today is about tomorrow.
     const day = w.day ?? (w.time ? addDays(today, 1) : today)
     const deadline = w.deadline || undefined
+    const repeat = w.repeat && { repeat: w.repeat }
     const name = title(w.rest.replace(/^(?:deadline|due)\b[:\s]*(?=\S)/i, ''), deadline ? 'Deadline' : 'Event')
     return {
-      draft: { text, kind: 'event', title: name, day, time: w.time, end: w.end, deadline },
-      summary: `${relDay(day, today)}${w.time ? ` ${w.time}${w.end ? `–${w.end}` : ''}` : ', all day'}${deadline ? ', deadline' : ''}`,
+      draft: { text, kind: 'event', title: name, day, time: w.time, end: w.end, deadline, ...repeat },
+      warning: odd,
+      summary: w.repeat ? `${repeating(w.repeat, day)}${w.time ? `, ${w.time}${w.end ? `–${w.end}` : ''}` : ''}` : `${relDay(day, today)}${w.time ? ` ${w.time}${w.end ? `–${w.end}` : ''}` : ', all day'}${deadline ? ', deadline' : ''}`,
     }
   }
   const asTask = (): Parsed => {
@@ -455,12 +480,18 @@ export function parse(input: string, now: number, force?: Kind): Parsed | null {
       .replace(/(?:^|\s)p2(?=\s|$)/i, ' ')
     const day = w.day ?? (w.time ? addDays(today, 1) : today)
     return {
-      draft: { text, kind: 'task', title: title(rest, 'Task'), pri, day, time: w.time, hasDue: dated },
-      summary: `Priority ${pri}${dated ? `, due ${relDay(day, today)}${w.time ? ` ${w.time}` : ''}` : ''}`,
+      draft: { text, kind: 'task', title: title(rest, 'Task'), pri, day, time: w.time, hasDue: dated, ...(w.repeat && { repeat: w.repeat }) },
+      warning: odd,
+      summary: w.repeat ? `Priority ${pri}, ${ruleInline(w.repeat)}${w.time ? ` at ${w.time}` : ''}, first ${relInline(day, today)}` : `Priority ${pri}${dated ? `, due ${relDay(day, today)}${w.time ? ` ${w.time}` : ''}` : ''}`,
     }
   }
   const asNote = (): Parsed => ({ draft: { ...base, kind: 'note', title: cap(body) }, summary: 'Saved to today’s timeline' })
 
+  // Something that comes back is a plan, never a log. Chores go to the queue, appointments to the agenda.
+  if (!kind && w.repeat) {
+    const work = parseWorkout(w.rest)
+    return !TASK_VERB.test(body) && (w.time || EVENT_WORD.test(w.rest) || (work && work.extra === 0)) ? asEvent() : asTask()
+  }
   switch (kind) {
     case 'food': return asFood()
     case 'workout': return asWorkout()

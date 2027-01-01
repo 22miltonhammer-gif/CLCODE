@@ -174,7 +174,7 @@ export function AddWidget() {
 
 const GROUPS = ['Food', 'Training', 'Body', 'Habits'] as const
 export function WidgetPage({ id }: { id: string }) {
-  const { widgets } = useStore()
+  const { widgets, habits, weightGoal } = useStore()
   const { t, find, targets } = useTraining()
   const { entries, today } = useDay()
   const nav = useNav()
@@ -185,7 +185,7 @@ export function WidgetPage({ id }: { id: string }) {
   if (!w) return <Screen title="Widget"><Empty>This widget is no longer on the page.</Empty></Screen>
   const set = (x: Partial<Widget>) => setWidgets(getState().widgets.map((y) => (y.id === id ? tidy({ ...y, ...x }) : y)))
   const s = w.stat
-  const v = s && valueOf(w, { entries, targets, today, t })
+  const v = s && valueOf(w, { entries, targets, today, t, habits, weightGoal })
   const shift = (n: number) => setWidgets(widgets.toSpliced(at, 1).toSpliced(at + n, 0, w))
   const side = 'press flex min-h-12 flex-1 items-center justify-center gap-1.5 rounded-[14px] bg-line font-semibold disabled:opacity-35'
   return (
@@ -199,6 +199,7 @@ export function WidgetPage({ id }: { id: string }) {
             onChange={(stat) => stat !== s && set({ stat, title: undefined, goal: undefined })} />
         </div>
         {w.muscle && <><Title>Muscle</Title><Chips name="Muscle" options={pairs(MUSCLES)} value={[w.muscle]} onChange={(muscle) => set({ muscle })} /></>}
+        {(s === 'habitStreak' || s === 'habitDays') && habits.length > 1 && <><Title>Habit</Title><Chips name="Habit" options={habits.map((h) => [h.id, h.name] as const)} value={[habits.some((h) => h.id === w.habit) ? w.habit! : habits[0].id]} onChange={(habit) => set({ habit })} /></>}
         {w.exercise && <><Title>Exercise</Title><Row title={find(w.exercise)?.name ?? 'Choose an exercise'} detail="Tap to choose another" onClick={() => nav.push({ name: 'library', title: 'Choose exercise', pick: (exercise) => set({ exercise }) })} /></>}
         {periodsOf(s).length > 0 && <><Title>Period</Title><Chips name="Period" options={periodsOf(s).map((p) => [p, periodLabel(s, p)] as const)} value={[w.period!]} onChange={(period) => set({ period, goal: def(s).sort === 'total' ? undefined : w.goal })} /></>}
         {looksOf(s).length > 1 && <><Title>Look</Title><Chips name="Look" options={looksOf(s).map((l) => [l, LOOKS[l]] as const)} value={[w.look!]} onChange={(look) => set({ look })} /></>}

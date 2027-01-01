@@ -1,4 +1,6 @@
 import { series, statsFor, streaks, type DayStats } from '../lib/stats'
+import { perWeek, runs, ticks, type Habit } from '../lib/habits'
+import { outlook, progressOf, type WeightGoal } from '../lib/weight'
 import { addDays, relDay, shortDate, startOfWeek, type Day } from '../lib/time'
 import { METRICS, type Entry, type MetricName, type Targets } from '../lib/types'
 import { finder, type Training } from '../training/data'
@@ -8,7 +10,7 @@ import { isLoaded, MUSCLE_IDS, MUSCLES, type Muscle } from '../training/types'
 import type { Route } from '../training/ui'
 import { def, periodLabel, type StatId, type Widget } from './model'
 
-export type Data = { entries: Entry[]; targets: Targets; today: Day; t: Training }
+export type Data = { entries: Entry[]; targets: Targets; today: Day; t: Training; habits: Habit[]; weightGoal: WeightGoal | null }
 export type Point = { label: string; value: number }
 export type Value = {
   title: string
@@ -43,7 +45,7 @@ const TARGET: Partial<Record<StatId, (t: Targets) => number>> = {
   kcal: (t) => t.kcal, protein: (t) => t.p, carbs: (t) => t.c, fat: (t) => t.f, water: (t) => t.water / 1000,
 }
 
-export function valueOf(w: Widget, { entries, targets, today, t }: Data): Value {
+export function valueOf(w: Widget, { entries, targets, today, t, habits, weightGoal }: Data): Value {
   const s = w.stat!, d = def(s), p = w.period ?? 'week'
   const days = (n: number) => Array.from({ length: n }, (_, i) => addDays(today, i - n + 1))
   const dayName = (x: Day) => relDay(x, today)
@@ -61,8 +63,12 @@ export function valueOf(w: Widget, { entries, targets, today, t }: Data): Value 
     }
   }
 
+  const habit = habits.find((h) => h.id === w.habit) ?? habits[0]
+  const noHabit = { ...base, aside: undefined, note: 'Tap to add a habit', go: { route: { name: 'editHabit' } } } as const
+  if (s === 'habitDays' && !habit) return noHabit
   if (d.sort === 'total') {
     const perDay = new Map<Day, number>()
+    if (s === 'habitDays') for (const x of ticks(entries, habit.id)) perDay.set(x, 1)
     if (s === 'sets' || s === 'muscleSets') for (const { ex, session } of rowsOnce(t)) {
       const n = ex.kind === 'mobility' ? 0 : s === 'sets' ? 1 : ex.primary.includes(w.muscle!) ? 1 : ex.secondary.includes(w.muscle!) ? 0.5 : 0
       perDay.set(session.day, (perDay.get(session.day) ?? 0) + n)
@@ -75,15 +81,15 @@ export function valueOf(w: Widget, { entries, targets, today, t }: Data): Value 
     const week = startOfWeek(today)
     const value = p === 'day' ? at(today) : p === 'week' ? sum(week, 7) : sum(addDays(today, -29), 30)
     const scale = p === 'day' ? 1 / 7 : p === 'week' ? 1 : 30 / 7
-    const own = w.goal ?? (s === 'workouts' && p === 'week' ? targets.sessions : undefined)
+    const own = w.goal ?? (s === 'habitDays' ? (p === 'day' ? 1 : Math.round(perWeek(habit) * scale)) : s === 'workouts' && p === 'week' ? targets.sessions : undefined)
     const points = p === 'week'
       ? Array.from({ length: 8 }, (_, i) => addDays(week, (i - 7) * 7)).map((x, i) => ({ label: i === 7 ? 'This week' : `Week of ${shortDate(x)}`, value: sum(x, 7) }))
       : days(p === 'day' ? 7 : 30).map((x) => ({ label: dayName(x), value: at(x) }))
     const muscle = s === 'muscleSets' ? w.muscle! : undefined
     return {
-      ...base, title: w.title || (muscle ? MUSCLES[muscle] : d.label), value, text: num(value, 1), goal: own ?? Math.max(1, Math.round(d.goal! * scale)), ownGoal: !!own, points,
+      ...base, title: w.title || (muscle ? MUSCLES[muscle] : s === 'habitDays' ? habit.name : d.label), value, text: num(value, 1), goal: own ?? Math.max(1, Math.round(d.goal! * scale)), ownGoal: !!own, points,
       unit: value === 1 && d.unit.endsWith('s') ? d.unit.slice(0, -1) : d.unit,
-      go: muscle ? { route: { name: 'muscle', muscle } } : s === 'tasks' ? { tab: 3 } : s === 'workouts' ? { tab: 3 } : { route: { name: 'progress' } },
+      go: s === 'habitDays' ? { route: { name: 'habit', id: habit.id } } : muscle ? { route: { name: 'muscle', muscle } } : s === 'tasks' ? { tab: 3 } : s === 'workouts' ? { tab: 3 } : { route: { name: 'progress' } },
     }
   }
 
@@ -133,6 +139,21 @@ export function valueOf(w: Widget, { entries, targets, today, t }: Data): Value 
       const r = [...recordsOnce(t)].sort((a, b) => b.session.day.localeCompare(a.session.day) || b.set.at - a.set.at)[0]
       if (!r) return { ...base, go: { route: { name: 'progress' } } }
       return { ...base, aside: dayName(r.session.day), value: 1, text: setLabel(r.ex, r.set), unit: r.ex.name, go: { route: { name: 'exercise', id: r.ex.id } } }
+    }
+    case 'habitStreak': {
+      if (!habit) return noHabit
+      const r = runs(habit, ticks(entries, habit.id), today)
+      return { ...base, title: w.title || habit.name, value: r.current, text: String(r.current), unit: `${r.unit(r.current)} in a row`, go: { route: { name: 'habit', id: habit.id } } }
+    }
+    case 'weightGoal': {
+      const go = { route: { name: 'weightGoal' } } as const
+      if (!weightGoal) return { ...base, note: 'Tap to set a goal', go }
+      const g = progressOf(weightGoal, entries, today)
+      const number = w.look === 'number'
+      return {
+        ...base, aside: `Goal ${num(weightGoal.target, 1)} kg`, value: number ? g.left : Math.min(g.done, g.total), text: num(number ? g.left : g.done, 1), unit: number ? 'kg to go' : 'kg',
+        goal: Math.round(g.total * 10) / 10 || 0.1, ownGoal: true, note: number || w.look === 'bar' ? outlook(g, today) : undefined, go,
+      }
     }
     case 'weekStreak': case 'dayStreak': {
       const n = s === 'weekStreak' ? weekStreak(entries, today) : streaks(entries, today).current

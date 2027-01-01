@@ -1,9 +1,10 @@
 import { memo } from 'react'
+import { HabitCards, Weeks } from '../habits/Habits'
 import { Bars } from '../ui/Charts'
 import { Card, Empty } from '../ui/kit'
 import { minutesLabel } from '../lib/parse'
 import { habit, loggedDays, statsFor, streaks, weeks, type DayStats } from '../lib/stats'
-import { addDays, isDay, MONTHS, shortDate, startOfWeek, YEAR, type Day } from '../lib/time'
+import { addDays, isDay, MONTHS, shortDate, YEAR, type Day } from '../lib/time'
 import type { Entry } from '../lib/types'
 import type { ViewProps } from './shared'
 
@@ -30,22 +31,12 @@ function Year({ entries, today }: { entries: Entry[]; today: Day }) {
   )
 }
 
-const WEEKS = 12
 function Habit({ label, entries, today, test }: { label: string; entries: Entry[]; today: Day; test: (d: DayStats) => boolean }) {
   const { total, run } = habit(entries, today, test)
-  const first = addDays(startOfWeek(today), -7 * (WEEKS - 1))
   return (
     <Card title={label}>
       <p className="mt-0.5 text-[12px] leading-4 text-mute">{total} {total === 1 ? 'day' : 'days'}, {run} in a row</p>
-      <svg viewBox="0 0 144 84" className="mt-2 block w-full" role="img" aria-label={`${label}, last ${WEEKS} weeks`}>
-        {Array.from({ length: WEEKS * 7 }, (_, i) => {
-          const d = addDays(first, i)
-          if (d > today) return null
-          const on = test(statsFor(entries, d))
-          return <rect key={d} x={Math.floor(i / 7) * 12 + 1} y={(i % 7) * 12 + 1} width="10" height="10" rx="3"
-            fill={on ? '#ff5500' : '#2f2f32'} stroke={d === today ? '#fff' : 'none'} strokeWidth="1.5" />
-        })}
-      </svg>
+      <Weeks label={label} today={today} on={(d) => test(statsFor(entries, d))} />
     </Card>
   )
 }
@@ -79,7 +70,8 @@ export const Matrix = memo(function Matrix({ entries, targets, today }: ViewProp
       <div className="mt-2.5 grid grid-cols-2 gap-2.5">
         {habits.map(([label, test]) => <Habit key={label} label={label} entries={entries} today={today} test={test} />)}
       </div>
-      <div className="mt-2.5 space-y-2.5">
+      <HabitCards entries={entries} today={today} />
+      <div className="mt-6 space-y-2.5">
         <Card title="Weekly consistency" aside="12 weeks">
           <Bars name="Days logged per week" max={7} format={(v) => `${v} of 7 days`} points={points((w) => w.logged)} />
         </Card>

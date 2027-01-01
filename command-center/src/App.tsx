@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { tick } from './lib/haptics'
+import { occurrenceDay, repeats, ruleInline, seriesOf } from './lib/repeat'
+import { dropOne, endBefore } from './lib/series'
 import { add, getState, put, remove, useStore } from './lib/store'
-import { relDay } from './lib/time'
+import { longDate, relInline } from './lib/time'
 import type { Draft, Entry } from './lib/types'
 import { AssistantSheet, EMPTY_CHAT } from './ui/AssistantSheet'
 import { EntrySheet } from './ui/EntrySheet'
@@ -79,10 +81,18 @@ export function App() {
   const onLog = useCallback((draft: Draft) => {
     const entry = add(draft)
     setLatest(entry.id)
-    const when = entry.day === today ? '' : ` for ${relDay(entry.day, today).replace(/^[TY]/, (c) => c.toLowerCase())}`
-    setToast({ id: Date.now(), text: `${KIND[entry.kind].label} logged${when}`, undo: () => remove(entry.id) })
+    const when = entry.day === today ? '' : ` for ${relInline(entry.day, today)}`
+    setToast({ id: Date.now(), text: repeats(entry) ? `${KIND[entry.kind].label} added, ${ruleInline(entry.repeat)}` : `${KIND[entry.kind].label} logged${when}`, undo: () => remove(entry.id) })
   }, [today])
-  const onDelete = useCallback((entry: Entry) => {
+  const onDelete = useCallback((entry: Entry, later?: boolean) => {
+    const date = occurrenceDay(entry.id)
+    const series = date && getState().entries.find((e) => e.id === seriesOf(entry.id))
+    if (date && series && repeats(series)) {
+      const undo = later ? endBefore(series, date) : dropOne(series, date)
+      setOpenId(null)
+      setToast({ id: Date.now(), text: `${later ? 'Ended before' : 'Removed on'} ${longDate(date)}${later ? '' : ' only'}`, undo })
+      return
+    }
     const id = sessionIdOf(entry)
     const { sessions, sets } = getState().training
     const session = id && sessions.find((s) => s.id === id)
@@ -99,7 +109,7 @@ export function App() {
     else setOpenId(entry.id)
   }, [nav])
 
-  const opened = entries.find((e) => e.id === openId)
+  const opened = openId ? entries.find((e) => e.id === seriesOf(openId)) : undefined
   const covered = !!opened || settings || assistant || stack.length > 0
   if (!ready) return null
 
@@ -140,7 +150,8 @@ export function App() {
           )}
         </div>
       </div>
-      {opened && <EntrySheet key={opened.id} entry={opened} today={today} onClose={() => setOpenId(null)} onDelete={() => onDelete(opened)} />}
+      {opened && <EntrySheet key={opened.id} entry={opened} today={today} onClose={() => setOpenId(null)} 
+        date={occurrenceDay(openId!)} onDelete={(date, later) => onDelete(date ? { ...opened, id: `${opened.id}@${date}` } : opened, later)} />}
       {assistant && <AssistantSheet entries={entries} targets={targets} today={today} keyboard={keyboard} chat={chat} setChat={setChat} onAdd={onLog} onClose={() => setAssistant(false)} />}
       {settings && <SettingsSheet targets={targets} name={name} count={entries.length} onClose={() => setSettings(false)} />}
       <Screens stack={stack} />

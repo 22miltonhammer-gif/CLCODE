@@ -17,6 +17,7 @@ export type Route =
   | { name: 'workouts' } | { name: 'workout'; workout: Workout; from?: 'plan' } | { name: 'editWorkout'; workout: Workout }
   | { name: 'session'; id: string } | { name: 'summary'; id: string } | { name: 'muscle'; muscle: Muscle }
   | { name: 'customize' } | { name: 'addWidget' } | { name: 'widget'; id: string }
+  | { name: 'habit'; id: string } | { name: 'editHabit'; id?: string } | { name: 'weightGoal' }
 export type Nav = { push: (r: Route) => void; pop: () => void; replace: (r: Route) => void; home: () => void }
 export const NavContext = createContext<Nav>(null!)
 export const useNav = () => useContext(NavContext)

@@ -1,13 +1,13 @@
 import { memo, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { Line } from '../ui/Charts'
 import { EntryRow } from '../ui/EntryRow'
 import { Empty, iconButton, Ring, Section } from '../ui/kit'
 import { metricValue } from '../lib/parse'
 import { mealsOn, series, statsFor } from '../lib/stats'
-import { addDays, diffDays, relDay } from '../lib/time'
+import { addDays, relDay } from '../lib/time'
 import { METRICS, type MetricName } from '../lib/types'
 import type { ViewProps } from './shared'
+import { WeightSection } from './Weight'
 
 function Bar({ label, value, target, unit }: { label: string; value: number; target: number; unit: string }) {
   const left = Math.round(target - value)
@@ -32,8 +32,6 @@ export const Fuel = memo(function Fuel({ entries, targets, today, latest, onOpen
   const day = addDays(today, -back)
   const { macros } = statsFor(entries, day)
   const meals = mealsOn(entries, day)
-  const weights = series(entries, 'weight').filter((w) => diffDays(today, w.day) < 60)
-  const change = weights.length > 1 ? weights.at(-1)!.value - weights[0].value : 0
   const others = OTHERS.map((m) => ({ m, last: series(entries, m).at(-1) })).filter((o) => o.last)
   const kcalLeft = targets.kcal - macros.kcal
   return (
@@ -58,13 +56,7 @@ export const Fuel = memo(function Fuel({ entries, targets, today, latest, onOpen
         <Bar label="Carbs" value={macros.c} target={targets.c} unit="g" />
         <Bar label="Fat" value={macros.f} target={targets.f} unit="g" />
       </section>
-      <Section title="Weight" aside={weights.length > 1 &&
-        `${change > 0 ? '+' : change < 0 ? '−' : ''}${Math.abs(change).toFixed(1)} kg since ${relDay(weights[0].day, today)}`}>
-        {weights.length
-          ? <div className="card p-3"><Line name="Weight" format={(v) => metricValue('weight', v)}
-              points={weights.map((w) => ({ label: relDay(w.day, today), value: w.value }))} /></div>
-          : <Empty>No weigh-ins in the last 60 days. Type “weight 78.2kg” to start the trend.</Empty>}
-      </Section>
+      <WeightSection entries={entries} today={today} />
       {others.length > 0 && (
         <Section title="Body stats">
           <div className="grid grid-cols-2 gap-2.5">

@@ -1,6 +1,7 @@
-import { CalendarClock, Dumbbell, HeartPulse, ListChecks, NotebookPen, Utensils, type LucideIcon } from 'lucide-react'
+import { CalendarClock, CircleCheck, Dumbbell, HeartPulse, ListChecks, NotebookPen, Utensils, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { metricValue, sumMacros, workoutSummary } from '../lib/parse'
+import { ruleInline } from '../lib/repeat'
 import { relDay, type Day } from '../lib/time'
 import { METRICS, type Entry, type Kind } from '../lib/types'
 
@@ -11,6 +12,7 @@ export const KIND: Record<Kind, { label: string; Icon: LucideIcon }> = {
   task: { label: 'Task', Icon: ListChecks },
   metric: { label: 'Body', Icon: HeartPulse },
   note: { label: 'Note', Icon: NotebookPen },
+  habit: { label: 'Habit', Icon: CircleCheck },
 }
 
 export function describe(e: Entry, today: Day): { title: string; detail: string } {
@@ -23,10 +25,11 @@ export function describe(e: Entry, today: Day): { title: string; detail: string 
       }
     }
     case 'workout': return { title: e.activity, detail: workoutSummary(e) || 'Completed' }
-    case 'event': return { title: e.title, detail: `${relDay(e.day, today)}${e.time ? ` ${e.time}` : ', all day'}` }
-    case 'task': return { title: e.title, detail: e.doneAt ? 'Completed' : `Priority ${e.pri}${e.hasDue ? `, due ${relDay(e.day, today)}` : ''}` }
+    case 'event': return { title: e.title, detail: `${relDay(e.day, today)}${e.time ? ` ${e.time}` : ', all day'}${e.repeat ? `, ${ruleInline(e.repeat)}` : ''}` }
+    case 'task': return { title: e.title, detail: e.doneAt ? 'Completed' : `Priority ${e.pri}${e.hasDue ? `, due ${relDay(e.day, today)}` : ''}${e.repeat ? `, ${ruleInline(e.repeat)}` : ''}` }
     case 'metric': return { title: METRICS[e.metric].label, detail: metricValue(e.metric, e.value) }
     case 'note': return { title: e.title, detail: '' }
+    case 'habit': return { title: e.title, detail: 'Habit done' }
   }
 }
 

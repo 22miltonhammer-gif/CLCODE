@@ -5,8 +5,9 @@ import { SwipeRow } from '../ui/SwipeRow'
 import { tick } from '../lib/haptics'
 import { stampOf } from '../lib/parse'
 import { queue } from '../lib/stats'
-import { put } from '../lib/store'
-import { dayOf, relDay, zoned, type Day } from '../lib/time'
+import { ruleInline } from '../lib/repeat'
+import { setPriority, tickTask } from '../lib/series'
+import { dayOf, relInline, zoned, type Day } from '../lib/time'
 import type { Entry, Task } from '../lib/types'
 import type { ViewProps } from './shared'
 
@@ -19,7 +20,7 @@ function TaskRow({ task, today, onOpen, onDelete }: { task: Task; today: Day; on
     <SwipeRow onDelete={onDelete}>
       <div className="flex min-h-[52px] items-stretch">
         <button role="checkbox" aria-checked={done} aria-label={task.title}
-          onClick={() => { tick(12); put({ ...task, doneAt: done ? undefined : Date.now() }) }}
+          onClick={() => { tick(12); tickTask(task) }}
           className="press grid w-12 shrink-0 place-items-center">
           <svg width="26" height="26" viewBox="0 0 26 26" fill="none">
             <rect x="1" y="1" width="24" height="24" rx="8" fill={done ? '#ff5500' : 'none'} stroke={done ? '#ff5500' : '#7c7c82'} strokeWidth="2" />
@@ -30,13 +31,13 @@ function TaskRow({ task, today, onOpen, onDelete }: { task: Task; today: Day; on
           <span className={`block font-semibold leading-5 ${done ? 'text-mute line-through' : ''}`}>{task.title}</span>
           {task.hasDue && !done && (
             <span className={`block text-[13px] leading-[17px] ${late ? 'text-hot-text' : 'text-mute'}`}>
-              {late ? 'Overdue, ' : 'Due '}{late ? relDay(task.day, today).toLowerCase() : 'today'}{task.time ? ` ${task.time}` : ''}
+              {late ? 'Overdue, ' : 'Due '}{late ? relInline(task.day, today) : 'today'}{task.time ? ` ${task.time}` : ''}{task.repeat && `, ${ruleInline(task.repeat)}`}
             </span>
           )}
         </button>
         {!done && (
           <button aria-label={`Priority ${task.pri}. Change`} className="press grid w-12 shrink-0 place-items-center"
-            onClick={() => { tick(); put({ ...task, pri: ((task.pri % 3) + 1) as 1 | 2 | 3 }) }}>
+            onClick={() => { tick(); setPriority(task, ((task.pri % 3) + 1) as Task['pri']) }}>
             <span className={`grid size-7 place-items-center rounded-full text-[13px] font-bold ${PRI[task.pri]}`}>{task.pri}</span>
           </button>
         )}

@@ -28,6 +28,7 @@ data, so install first and log there.
 | Workout | `leg workout 50m`, `5k run 22m`, `squat 3x12 5kg` |
 | Event | `meeting tomorrow at 14:00`, `return flight jan 8 10am`, `sync monday 14:00-15:30` |
 | Task | `todo update crm client fields`, `todo send invoice by friday p1` |
+| Repeating | `todo laundry every sunday`, `gym mon wed fri 18:00`, `pay rent every month on the 1st`, `yoga every monday until 30 june` |
 | Body | `weight 78.2kg`, `water 500ml`, `hrv 84`, `10400 steps` |
 
 The tag above the input shows how the line was read. Tap it to pick another category. Tap any entry to edit it, or
@@ -43,3 +44,9 @@ swipe it left to delete.
 ## Today page widgets
 
 The Today page is a list of widgets kept on the phone (`widgets` in the `settings` store) and included in backups. `src/widgets/model.ts` defines what a widget can show, the ready-made ones and the standard page; `values.ts` works out the numbers; `Customize.tsx` has the editor, the gallery and the settings page of one widget.
+
+## Habits, repeating entries and the weight goal
+
+- Habits (`src/lib/habits.ts`, `src/habits/`) are kept in `settings`; every tick is an entry of kind `habit`.
+- A repeating task or event is one entry with a `repeat` rule (`src/lib/repeat.ts`). Lists show its dates as `id@day`. Finishing a repeating task leaves a done copy and moves the entry to its next date (`src/lib/series.ts`).
+- The weight goal (`src/lib/weight.ts`) draws a straight line through the last four weeks of weigh-ins. The calorie estimate needs both a trend and ten days of logged food.

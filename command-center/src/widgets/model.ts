@@ -3,7 +3,7 @@ import { MUSCLE_IDS, type Muscle } from '../training/types'
 /** Widgets with a layout of their own. Everything else is a `stat`: one number, drawn the way you like. */
 export const BLOCKS = {
   goals: 'Daily goals', tasks: 'Priority queue', log: 'Today’s log', upcoming: 'Coming up', water: 'Water glass',
-  macros: 'Macros', workout: 'Today’s workout', muscles: 'Top muscles', body: 'Body map',
+  habits: 'Habits', macros: 'Macros', workout: 'Today’s workout', muscles: 'Top muscles', body: 'Body map',
 } as const
 export type BlockId = keyof typeof BLOCKS
 
@@ -34,11 +34,14 @@ export const STATS = {
   record: { label: 'Newest record', group: 'Training', sort: 'pick', unit: '' },
   weekStreak: { label: 'Workout streak', group: 'Training', sort: 'pick', unit: 'weeks' },
   weight: { label: 'Body weight', group: 'Body', sort: 'latest', unit: 'kg' },
+  weightGoal: { label: 'Weight goal', group: 'Body', sort: 'pick', unit: 'kg' },
   bodyfat: { label: 'Body fat', group: 'Body', sort: 'latest', unit: '%' },
   steps: { label: 'Steps', group: 'Body', sort: 'latest', unit: 'steps', goal: 10000, step: 500 },
   rhr: { label: 'Resting pulse', group: 'Body', sort: 'latest', unit: 'bpm' },
   hrv: { label: 'HRV', group: 'Body', sort: 'latest', unit: 'ms' },
   dayStreak: { label: 'Day streak', group: 'Habits', sort: 'pick', unit: 'days' },
+  habitStreak: { label: 'Habit streak', group: 'Habits', sort: 'pick', unit: '' },
+  habitDays: { label: 'Habit days', group: 'Habits', sort: 'total', unit: 'days', goal: 7, step: 1 },
   tasks: { label: 'Tasks done', group: 'Habits', sort: 'total', unit: 'tasks', goal: 15, step: 1 },
 } as const satisfies Record<string, Def>
 export type StatId = keyof typeof STATS
@@ -53,11 +56,13 @@ export type Size = 'small' | 'wide'
 export type Widget = {
   id: string; type: BlockId | 'stat'; size: Size
   stat?: StatId; look?: Look; period?: Period; tone?: Tone; title?: string; goal?: number; muscle?: Muscle; exercise?: string
+  /** Id of a habit. Without one, or once it's deleted, the first is shown. */
+  habit?: string
 }
 
 export const looksOf = (s: StatId): Look[] => {
   const d = def(s)
-  return d.sort === 'pick' ? ['number'] : d.step ? ['number', 'ring', 'bar', 'chart'] : ['number', 'chart']
+  return s === 'weightGoal' ? ['number', 'ring', 'bar'] : d.sort === 'pick' ? ['number'] : d.step ? ['number', 'ring', 'bar', 'chart'] : ['number', 'chart']
 }
 export const periodsOf = (s: StatId): Period[] =>
   s === 'mostTrained' || s === 'leastTrained' ? ['week', 'month', 'all'] : ['daily', 'total'].includes(def(s).sort) ? ['day', 'week', 'month'] : []
@@ -82,6 +87,7 @@ export function tidy(w: Widget): Widget {
     ...(title && { title }),
     ...(w.goal && def(s).step && { goal: w.goal }),
     ...((s === 'muscleSets' || s === 'muscleScore') && { muscle: w.muscle ?? 'chest' as const }),
+    ...((s === 'habitStreak' || s === 'habitDays') && w.habit && { habit: w.habit }),
     ...(s === 'exercise' && { exercise: w.exercise ?? 'pushup' }),
   }
 }
@@ -100,15 +106,15 @@ export const GALLERY: { title: string; list: Preset[] }[] = [
     stat('kcal', 'ring'), stat('kcalLeft', 'number', 'small', { tone: 'orange' }), block('macros'), stat('protein', 'ring'), stat('kcal', 'chart', 'small', { period: 'week' }),
     stat('carbs', 'bar'), stat('fat', 'bar'), block('water'),
   ] },
-  { title: 'Body', list: [stat('weight', 'chart', 'wide'), stat('steps', 'ring'), stat('bodyfat', 'chart'), stat('rhr', 'chart'), stat('hrv', 'chart')] },
-  { title: 'Day and tasks', list: [block('goals'), block('upcoming', 'small'), stat('dayStreak'), stat('tasks', 'chart'), block('tasks'), block('log')] },
+  { title: 'Body', list: [stat('weight', 'chart', 'wide'), stat('weightGoal', 'ring'), stat('steps', 'ring'), stat('bodyfat', 'chart'), stat('rhr', 'chart'), stat('hrv', 'chart')] },
+  { title: 'Day and tasks', list: [block('goals'), block('habits'), block('upcoming', 'small'), stat('dayStreak'), stat('habitStreak', 'number', 'small', { tone: 'orange' }), stat('habitDays', 'ring'), stat('tasks', 'chart'), block('tasks'), block('log')] },
 ]
 
-/** The Today page as it has always been. */
+/** The Today page before anything is changed. */
 export const DEFAULT_WIDGETS: Widget[] = [
   { id: 'goals', ...block('goals') }, { id: 'water', ...block('water') },
   { id: 'training', ...stat('workouts', 'chart', 'small', { title: 'Training' }) }, { id: 'protein', ...stat('protein', 'ring') },
-  { id: 'tasks', ...block('tasks') }, { id: 'log', ...block('log') },
+  { id: 'habits', ...block('habits') }, { id: 'tasks', ...block('tasks') }, { id: 'log', ...block('log') },
 ].map((w) => tidy(w))
 
 /** New widgets go above the two long lists, where they can be seen. */
@@ -133,6 +139,7 @@ export function readWidgets(data: unknown): Widget[] | undefined {
       title: typeof w.title === 'string' ? w.title : undefined,
       goal: typeof w.goal === 'number' && w.goal > 0 && w.goal < 1e6 ? w.goal : undefined,
       muscle: MUSCLE_IDS.includes(w.muscle!) ? w.muscle : undefined,
+      habit: typeof w.habit === 'string' ? w.habit : undefined,
       exercise: typeof w.exercise === 'string' ? w.exercise : undefined,
     }))
   }

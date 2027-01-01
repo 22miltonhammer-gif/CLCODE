@@ -15,9 +15,10 @@ const sets = (ex: string, ago: number[], reps: number) => ago.map((a, i) => {
 const logs = [...sets('pushup', [0, 2, 4], 20), ...sets('squat', [1], 10)]
 const data: Data = {
   entries: [food(today, 500), food('2027-03-16', 1500), ...[['2027-03-01', 80], ['2027-03-16', 78]].map(([day, value]) => ({ id: `w${day}`, text: '', created: 1, day, kind: 'metric', metric: 'weight', value }) as Entry)],
+  habits: [{ id: 'h', name: 'Read', days: [0, 1, 2, 3, 4, 5, 6] }], weightGoal: { target: 75, start: 80, from: '2027-03-01', pace: 0.5 },
   targets: DEFAULT_TARGETS, today, t: { ...EMPTY_TRAINING, sessions: logs.map((x) => x.session), sets: logs.map((x) => x.set) },
 }
-const empty: Data = { entries: [], targets: DEFAULT_TARGETS, today, t: EMPTY_TRAINING }
+const empty: Data = { entries: [], targets: DEFAULT_TARGETS, today, t: EMPTY_TRAINING, habits: [], weightGoal: null }
 const show = (stat: StatId, more: Partial<Widget> = {}, d = data) => valueOf(tidy({ id: 'x', type: 'stat', size: 'small', stat, ...more }), d)
 
 test('numbers come from what is logged', () => {
@@ -30,6 +31,11 @@ test('numbers come from what is logged', () => {
   expect(show('muscleSets', { muscle: 'chest', period: 'month' }).value).toBe(3)
   expect(show('muscleScore', { muscle: 'quads' })).toMatchObject({ value: undefined, note: '1 of 3 sessions' })
   expect(show('exercise', { exercise: 'squat' }).text).toBe('10 reps')
+  expect(show('weightGoal', { look: 'ring' })).toMatchObject({ value: 2, goal: 5 })
+  expect(show('weightGoal').text).toBe('3')
+  expect(show('habitStreak')).toMatchObject({ title: 'Read', value: 0 })
+  expect(show('habitDays')).toMatchObject({ value: 0, goal: 7 })
+  expect(show('habitDays', {}, empty).value).toBeUndefined()
   expect(show('weight')).toMatchObject({ value: 78, note: '−2 in 30 days' })
 })
 
@@ -38,16 +44,16 @@ test('every widget works with every setting, with and without data', () => {
     const v = show(s, { look, period }, d)
     expect(v.title, s).toBeTruthy()
     expect(Number.isNaN(v.value), s).toBe(false)
-    if (look === 'ring' || look === 'bar') expect(v.goal, s).toBeGreaterThan(0)
-    if (look === 'chart') expect(v.points?.every((p) => Number.isFinite(p.value)), s).toBe(true)
+    if ((look === 'ring' || look === 'bar') && v.value !== undefined) expect(v.goal, s).toBeGreaterThan(0)
+    if (look === 'chart' && (v.points || v.value !== undefined)) expect(v.points?.every((p) => Number.isFinite(p.value)), s).toBe(true)
   }
   for (const s of ['mostTrained', 'leastTrained', 'strongest', 'record', 'weight', 'exercise'] as const) expect(show(s, {}, empty).value, s).toBeUndefined()
 })
 
 test('ready-made widgets are complete, and the standard page is unchanged', () => {
   for (const g of GALLERY) for (const w of g.list) expect(tidy({ ...w, id: 'x' }), def(w.stat ?? 'kcal').label).toMatchObject(w)
-  expect(DEFAULT_WIDGETS.map((w) => w.stat ?? w.type)).toEqual(['goals', 'water', 'workouts', 'protein', 'tasks', 'log'])
-  expect(insert(DEFAULT_WIDGETS, { id: 'n', type: 'macros', size: 'wide' }).findIndex((w) => w.id === 'n')).toBe(4)
+  expect(DEFAULT_WIDGETS.map((w) => w.stat ?? w.type)).toEqual(['goals', 'water', 'workouts', 'protein', 'habits', 'tasks', 'log'])
+  expect(insert(DEFAULT_WIDGETS, { id: 'n', type: 'macros', size: 'wide' }).findIndex((w) => w.id === 'n')).toBe(5)
 })
 
 test('a stored layout survives, and damaged parts are dropped', () => {

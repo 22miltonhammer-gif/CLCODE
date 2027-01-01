@@ -3,7 +3,7 @@ import { BarChart3, CalendarDays, Check, Dumbbell, Flame, ListPlus, Play, Settin
 import { Segmented } from '../ui/kit'
 import { tick } from '../lib/haptics'
 import { weeks } from '../lib/stats'
-import { relDay, startOfWeek, weekday, addDays } from '../lib/time'
+import { relInline, startOfWeek, weekday, addDays } from '../lib/time'
 import type { ViewProps } from '../views/shared'
 import { BodyMap } from './BodyMap'
 import { Legend, SET_LABELS, setShade, useSuggestion } from './Body'
@@ -62,7 +62,7 @@ export const Training = memo(function Training({ entries, targets, today }: View
           <Button className="mt-4 w-full !min-h-16 !text-[22px]" onClick={() => nav.push({ name: 'player' })}><Play size={24} fill="currentColor" /> Resume</Button>
         </> : workout ? <>
           <p className="flex items-center gap-1 text-[13px] text-mute">{doneToday && <Check size={14} strokeWidth={3} className="text-hot-text" aria-hidden />}
-            {doneToday ? 'You trained today. Want more?' : plan ? 'Today’s plan' : routine ? `Rest day.${next ? ` Next: ${planned(routine, (weekday(today) + next) % 7)!.name}, ${relDay(addDays(today, next), today).replace(/^T/, 't')}.` : ''} If you still want to train:` : 'Today’s workout, picked for you'}</p>
+            {doneToday ? 'You trained today. Want more?' : plan ? 'Today’s plan' : routine ? `Rest day.${next ? ` Next: ${planned(routine, (weekday(today) + next) % 7)!.name}, ${relInline(addDays(today, next), today)}.` : ''} If you still want to train:` : 'Today’s workout, picked for you'}</p>
           <h2 className="display mt-1 text-[42px] uppercase leading-[39px]">{workout.name}</h2>
           <p className="mt-2 text-soft">{aboutWorkout(workout, find)}</p>
           <p className="text-[14px] text-mute">{workoutMuscles(workout, find)}</p>

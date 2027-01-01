@@ -1,8 +1,9 @@
 import { memo, useState } from 'react'
-import { ChevronLeft, ChevronRight, Flag } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Flag, Repeat } from 'lucide-react'
 import { Empty, iconButton, Segmented } from '../ui/kit'
 import { SwipeRow } from '../ui/SwipeRow'
-import { addDays, MONTHS, relDay, shortDate, startOfWeek, WEEKDAYS, zoned, type Day } from '../lib/time'
+import { scheduled, seriesOf, upcoming } from '../lib/repeat'
+import { addDays, MONTHS, relDay, relInline, shortDate, startOfWeek, WEEKDAYS, zoned, type Day } from '../lib/time'
 import type { Event, Task } from '../lib/types'
 import type { ViewProps } from './shared'
 
@@ -18,12 +19,12 @@ export const Agenda = memo(function Agenda({ entries, today, latest, onOpen, onD
   const end = addDays(start, 6)
   const week = Array.from({ length: 7 }, (_, i) => addDays(start, i))
 
-  const items = entries
-    .filter((e): e is Item => e.kind === 'event' || (e.kind === 'task' && e.hasDue && !e.doneAt)).sort(order)
-  const inView = items.filter((e) => (mode === 'Day' ? e.day === day : e.day >= start && e.day <= end))
-  // Whatever is further ahead stays visible below, so nothing upcoming is ever hidden.
+  const all = entries.filter((e): e is Item => e.kind === 'event' || e.kind === 'task')
+  const items = scheduled(all, start, end, today).sort(order)
+  const inView = items.filter((e) => (mode === 'Week' || e.day === day))
+  // Whatever is further ahead stays visible below, so nothing upcoming is ever hidden. Repeating ones show their next date.
   const horizon = mode === 'Day' ? day : end
-  const later = items.filter((e) => e.day > horizon && e.day >= today)
+  const later = upcoming(all, horizon >= today ? addDays(horizon, 1) : today, today).sort(order)
   const nowTime = zoned(Date.now()).time
 
   const group = (list: Item[]) => {
@@ -39,13 +40,14 @@ export const Agenda = memo(function Agenda({ entries, today, latest, onOpen, onD
           return (
             <SwipeRow key={e.id} onDelete={() => onDelete(e)}>
               <button onClick={() => onOpen(e)}
-                className={`press-row flex min-h-[62px] w-full items-center gap-3 px-3 py-1.5 text-left ${e.id === latest ? 'land' : ''}`}>
+                className={`press-row flex min-h-[62px] w-full items-center gap-3 px-3 py-1.5 text-left ${seriesOf(e.id) === latest ? 'land' : ''}`}>
                 <span className={`w-11 shrink-0 font-bold leading-[18px] ${over ? 'text-mute' : ''}`}>
                   {e.time ?? <span className="text-[13px] font-medium text-mute">All day</span>}
                   {'end' in e && e.end && <span className="block text-[12px] font-medium text-mute">{e.end}</span>}
                 </span>
                 <span className={`h-9 w-1 shrink-0 rounded-full ${over ? 'bg-fill' : 'bg-hot'}`} />
                 <span className={`min-w-0 flex-1 truncate font-semibold ${over ? 'text-mute' : ''}`}>{e.title}</span>
+                {e.repeat && <Repeat size={15} className="shrink-0 text-mute" aria-label="Repeats" />}
                 {flag && <span className="flex h-6 shrink-0 items-center gap-1 rounded-full bg-hot/15 px-2 text-[12px] font-semibold text-hot-text"><Flag size={12} strokeWidth={2.5} />{e.kind === 'task' ? 'Task due' : 'Deadline'}</span>}
               </button>
             </SwipeRow>
@@ -81,7 +83,7 @@ export const Agenda = memo(function Agenda({ entries, today, latest, onOpen, onD
         })}
       </div>
       {inView.length ? group(inView)
-        : <div className="pt-4"><Empty>Nothing scheduled {mode === 'Day' ? `for ${relDay(day, today).replace(/^T/, 't')}` : 'this week'}. Try “meeting tomorrow at 14:00”.</Empty></div>}
+        : <div className="pt-4"><Empty>Nothing scheduled {mode === 'Day' ? `for ${relInline(day, today)}` : 'this week'}. Try “meeting tomorrow at 14:00”.</Empty></div>}
       {later.length > 0 && (
         <>
           <h2 className="mt-6 text-[20px] font-bold tracking-tight">Later</h2>
