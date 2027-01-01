@@ -7,6 +7,7 @@ const GLYPHS: ReactNode[] = [
   <path key="n" d="M4.2 2.9a.8.8 0 0 1 1.6 0V8h1V2.9a.8.8 0 0 1 1.6 0V8h1V2.9a.8.8 0 0 1 1.6 0v6.3a3.6 3.6 0 0 1-2.3 3.4v7.7a1.4 1.4 0 0 1-2.8 0v-7.7a3.6 3.6 0 0 1-1.7-3.4ZM18.9 2.3c.5 0 .9.4.9.9v17.1a1.4 1.4 0 0 1-2.8 0v-5.8h-1.7c-.7 0-1.2-.5-1.2-1.2V9.2c0-3.9 2-6.9 4.8-6.9Z" />,
   <path key="a" fillRule="evenodd" d="M7.5 1.8c.7 0 1.2.5 1.2 1.2v.7h6.6V3a1.2 1.2 0 0 1 2.4 0v.8A4 4 0 0 1 21.5 7.8v9.7a4 4 0 0 1-4 4h-11a4 4 0 0 1-4-4V7.8a4 4 0 0 1 3.8-4V3c0-.7.5-1.2 1.2-1.2ZM4.7 9.7v7.6c0 1.1.9 2 2 2h10.6a2 2 0 0 0 2-2V9.7ZM7 12h2.6v2.6H7Zm3.7 0h2.6v2.6h-2.6Zm3.7 0H17v2.6h-2.6Z" />,
   <path key="m" d="M4.9 12.5a1.9 1.9 0 0 1 1.9 1.9v5a1.9 1.9 0 0 1-3.8 0v-5a1.9 1.9 0 0 1 1.9-1.9ZM12 2.5a1.9 1.9 0 0 1 1.9 1.9v15a1.9 1.9 0 0 1-3.8 0v-15A1.9 1.9 0 0 1 12 2.5ZM19.1 7.5A1.9 1.9 0 0 1 21 9.4v10a1.9 1.9 0 0 1-3.8 0v-10a1.9 1.9 0 0 1 1.9-1.9Z" />,
+  <path key="w" d="M6.6 4.8A1.6 1.6 0 0 1 8.2 6.4v4.2h7.6V6.4a1.6 1.6 0 0 1 3.2 0v.8a1.5 1.5 0 0 1 2.4 1.2v2.2h.3a1.4 1.4 0 0 1 0 2.8h-.3v2.2a1.5 1.5 0 0 1-2.4 1.2v.8a1.6 1.6 0 0 1-3.2 0v-4.2H8.2v4.2a1.6 1.6 0 0 1-3.2 0v-.8a1.5 1.5 0 0 1-2.4-1.2v-2.2h-.3a1.4 1.4 0 0 1 0-2.8h.3V8.4A1.5 1.5 0 0 1 5 7.2v-.8a1.6 1.6 0 0 1 1.6-1.6Z" />,
 ]
 const PAD = 4
 
@@ -101,7 +102,7 @@ export function TabBar({ labels, tab, onPick, onGrab, onDrag, onDrop, ref }: {
       onClickCapture={(e) => { if (dragged.current) { e.stopPropagation(); dragged.current = false } }}>
       {/* The blur sits on its own empty layer, so changing a label never redraws it. */}
       <span ref={glass} aria-hidden className="glass absolute inset-0 rounded-full" />
-      <span ref={mount} aria-hidden className="lens absolute inset-y-1 left-1 w-[calc((100%-8px)/4)]"><i className="block h-full rounded-full" /></span>
+      <span ref={mount} aria-hidden className="lens absolute inset-y-1 left-1" style={{ width: `calc((100% - 8px) / ${labels.length})` }}><i className="block h-full rounded-full" /></span>
       {labels.map((label, i) => (
         <button key={label} role="tab" aria-selected={i === active} onClick={() => { tick(); onPick(i) }}
           className={`relative flex h-[54px] flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold leading-[14px] ${i === active ? 'text-[#ff7a33]' : 'text-fg'}`}>

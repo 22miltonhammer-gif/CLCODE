@@ -22,6 +22,8 @@ export type Food = Base & { kind: 'food'; items: FoodItem[] }
 export type Workout = Base & {
   kind: 'workout'; activity: string; minutes?: number; km?: number
   sets?: number; reps?: number; load?: number
+  /** kg lifted in all, for sessions from Training, where sets differ. */
+  volume?: number
 }
 export type Event = Base & { kind: 'event'; title: string; end?: string; deadline?: boolean }
 export type Task = Base & {

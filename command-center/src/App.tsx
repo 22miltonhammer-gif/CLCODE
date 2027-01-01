@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { tick } from './lib/haptics'
-import { add, put, remove, useStore } from './lib/store'
+import { add, getState, put, remove, useStore } from './lib/store'
 import { relDay } from './lib/time'
 import type { Draft, Entry } from './lib/types'
 import { AssistantSheet, EMPTY_CHAT } from './ui/AssistantSheet'
@@ -16,18 +16,26 @@ import { Agenda } from './views/Agenda'
 import { Execute } from './views/Execute'
 import { Fuel } from './views/Fuel'
 import { Matrix } from './views/Matrix'
+import { Training } from './training/Home'
+import { Screens } from './training/Screens'
+import { sessionEntries, sessionIdOf } from './training/stats'
+import { putSession, removeSession } from './training/store'
+import { DayContext, NavContext, type Nav, type Route } from './training/ui'
 
 const TABS = [
   { label: 'Today', View: Execute },
   { label: 'Nutrition', View: Fuel },
   { label: 'Agenda', View: Agenda },
   { label: 'Matrix', View: Matrix },
+  { label: 'Training', View: Training },
 ]
 const LABELS = TABS.map((t) => t.label)
 type Toast = { id: number; text: string; undo: () => void }
 
 export function App() {
-  const { ready, entries, targets, name, error } = useStore()
+  const { ready, entries: typed, training, targets, name, error } = useStore()
+  // Workouts done in Training count everywhere that typed ones do.
+  const entries = useMemo(() => [...typed, ...sessionEntries(training)], [typed, training.sessions, training.sets, training.exercises])
   const today = useToday()
   const keyboard = useKeyboard()
   const [tab, setTab] = useState(0)
@@ -38,6 +46,14 @@ export function App() {
   const [chat, setChat] = useState(EMPTY_CHAT)
   const [latest, setLatest] = useState<string | null>(null)
   const [toast, setToast] = useState<Toast | null>(null)
+  const [stack, setStack] = useState<Route[]>([])
+  const nav = useMemo<Nav>(() => ({
+    push: (r) => { setToast(null); setStack((s) => [...s, r]) },
+    pop: () => setStack((s) => s.slice(0, -1)),
+    replace: (r) => setStack((s) => [...s.slice(0, -1), r]),
+    home: () => setStack([]),
+  }), [])
+  const day = useMemo(() => ({ entries, today }), [entries, today])
   const bar = useRef<TabBarHandle>(null)
   const pager = usePager(TABS.length, bar, setTab)
   const input = useRef<HTMLInputElement>(null)
@@ -65,17 +81,28 @@ export function App() {
     setToast({ id: Date.now(), text: `${KIND[entry.kind].label} logged${when}`, undo: () => remove(entry.id) })
   }, [today])
   const onDelete = useCallback((entry: Entry) => {
-    remove(entry.id)
+    const id = sessionIdOf(entry)
+    const { sessions, sets } = getState().training
+    const session = id && sessions.find((s) => s.id === id)
+    const own = sets.filter((s) => s.session === id)
+    if (session) removeSession(session.id)
+    else remove(entry.id)
     setOpenId(null)
-    setToast({ id: Date.now(), text: `${KIND[entry.kind].label} deleted`, undo: () => put(entry) })
+    setToast({ id: Date.now(), text: `${KIND[entry.kind].label} deleted`, undo: () => (session ? putSession(session, own) : put(entry)) })
   }, [])
-  const onOpen = useCallback((entry: Entry) => { tick(); setOpenId(entry.id) }, [])
+  const onOpen = useCallback((entry: Entry) => {
+    tick()
+    const id = sessionIdOf(entry)
+    if (id) nav.push({ name: 'session', id })
+    else setOpenId(entry.id)
+  }, [nav])
 
   const opened = entries.find((e) => e.id === openId)
-  const covered = !!opened || settings || assistant
+  const covered = !!opened || settings || assistant || stack.length > 0
   if (!ready) return null
 
   return (
+    <NavContext value={nav}><DayContext value={day}>
     <div className="app">
       <div className="flex min-h-0 flex-1 flex-col" inert={covered}>
         {!keyboard && (
@@ -103,7 +130,7 @@ export function App() {
                 </div>
               </div>
             )}
-            <Omnibar entries={entries} input={input} text={text} setText={setText} onLog={onLog} onFocus={() => setToast(null)} />
+            <Omnibar entries={typed} input={input} text={text} setText={setText} onLog={onLog} onFocus={() => setToast(null)} />
           </div>
           {!keyboard && (
             <TabBar ref={bar} labels={LABELS} tab={tab} onPick={go}
@@ -114,6 +141,8 @@ export function App() {
       {opened && <EntrySheet key={opened.id} entry={opened} today={today} onClose={() => setOpenId(null)} onDelete={() => onDelete(opened)} />}
       {assistant && <AssistantSheet entries={entries} targets={targets} today={today} keyboard={keyboard} chat={chat} setChat={setChat} onAdd={onLog} onClose={() => setAssistant(false)} />}
       {settings && <SettingsSheet targets={targets} name={name} count={entries.length} onClose={() => setSettings(false)} />}
+      <Screens stack={stack} />
     </div>
+    </DayContext></NavContext>
   )
 }

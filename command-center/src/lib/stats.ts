@@ -31,7 +31,7 @@ function index(entries: Entry[]) {
       const s = at(e.day)
       s.workouts++
       s.minutes += e.minutes ?? 0
-      s.volume += (e.sets ?? 1) * (e.reps ?? 0) * (e.load ?? 0)
+      s.volume += e.volume ?? (e.sets ?? 1) * (e.reps ?? 0) * (e.load ?? 0)
     } else if (e.kind === 'metric') {
       const s = at(e.day)
       s.metrics++
